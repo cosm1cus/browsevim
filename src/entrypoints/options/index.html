@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="manifest.open_in_tab" content="true" />
+    <title>browsevim settings</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo">bv</span>
+        <div>
+          <h1>browsevim</h1>
+          <p class="muted">Settings save automatically and apply to open tabs right away.</p>
+        </div>
+      </div>
+      <span id="status" class="status" data-state="idle">Saved</span>
+    </header>
+
+    <div class="layout">
+      <nav class="toc">
+        <a href="#general">General</a>
+        <a href="#keys">Keys</a>
+        <a href="#sites">Sites</a>
+        <a href="#shortcuts">Global shortcuts</a>
+        <a href="#backup">Backup</a>
+      </nav>
+
+      <main>
+        <section id="general" class="card">
+          <h2>General</h2>
+
+          <div class="field">
+            <label for="engine">Search engine</label>
+            <div class="control">
+              <select id="engine"></select>
+              <input id="engineUrl" class="mono" type="url" spellcheck="false" placeholder="https://example.com/search?q=%s" />
+              <p class="error" id="engineError"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="step">Scroll step <span class="hint">j / k</span></label>
+            <div class="control row">
+              <input id="step" type="range" min="20" max="300" step="10" />
+              <output id="stepOut" class="mono"></output>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="smooth">Smooth scrolling</label>
+            <div class="control"><label class="switch"><input id="smooth" type="checkbox" /><span></span></label></div>
+          </div>
+
+          <div class="field">
+            <label for="alphabet">Hint letters <span class="hint">first ones are used most</span></label>
+            <div class="control">
+              <input id="alphabet" class="mono" type="text" spellcheck="false" autocomplete="off" />
+              <p class="error" id="alphabetError"></p>
+              <div id="alphabetPreview" class="pills"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Panel theme <span class="hint">hint labels always contrast with it</span></label>
+            <div class="control">
+              <div class="segmented" id="theme" role="radiogroup">
+                <button type="button" data-value="auto" role="radio">Match page</button>
+                <button type="button" data-value="light" role="radio">Light</button>
+                <button type="button" data-value="dark" role="radio">Dark</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="keys" class="card">
+          <h2>Keys</h2>
+          <p class="muted">
+            One statement per line, applied on top of the defaults. <code>map &lt;keys&gt; &lt;command&gt;</code>,
+            <code>unmap &lt;keys&gt;</code>, <code>unmapAll</code>. Lines starting with <code>"</code> or <code>#</code> are comments.
+            Keys use vim notation: <code>gg</code>, <code>&lt;Space&gt;f</code>, <code>&lt;C-d&gt;</code>.
+          </p>
+          <textarea id="mappings" class="mono code" spellcheck="false" rows="9"
+            placeholder="&quot; examples&#10;map &lt;Space&gt;f hints.newtab&#10;unmap x&#10;map X tab.close"></textarea>
+          <ul id="mappingProblems" class="problems"></ul>
+
+          <div class="reference">
+            <div class="ref-head">
+              <h3>Commands</h3>
+              <input id="cmdFilter" type="search" placeholder="Filter commands…" />
+            </div>
+            <p class="muted small">Click a command to add a <code>map</code> line for it.</p>
+            <table id="cmdTable" class="cmds"><tbody></tbody></table>
+          </div>
+        </section>
+
+        <section id="sites" class="card">
+          <h2>Sites</h2>
+          <p class="muted">
+            One site per line. A site alone turns browsevim off there; add keys to hand just those keys to the site.
+            Patterns: <code>example.com</code> (with subdomains), <code>example.com/docs</code>, <code>https://app.example.com/*</code>.
+          </p>
+          <textarea id="siteRules" class="mono code" spellcheck="false" rows="6"
+            placeholder="# off entirely&#10;notion.so&#10;# keep the site's own j / k&#10;linear.app j k"></textarea>
+          <ul id="siteProblems" class="problems"></ul>
+
+          <div class="field compact">
+            <label for="builtin">Built-in site rules</label>
+            <div class="control"><label class="switch"><input id="builtin" type="checkbox" /><span></span></label></div>
+          </div>
+          <ul id="builtinList" class="builtin"></ul>
+
+          <div class="tester">
+            <input id="testUrl" class="mono" type="url" spellcheck="false" placeholder="Paste a URL to see which rule applies" />
+            <span id="testResult" class="pill-result"></span>
+          </div>
+        </section>
+
+        <section id="shortcuts" class="card">
+          <h2>Global shortcuts</h2>
+          <p class="muted">
+            These work everywhere, including pages where extensions can't run (<code>chrome://</code>, the new tab page, the Web Store).
+            The browser owns them, so they're changed in its own settings.
+          </p>
+          <table id="globalTable" class="cmds"><tbody></tbody></table>
+          <button id="openShortcuts" type="button" class="btn">Change shortcuts…</button>
+        </section>
+
+        <section id="backup" class="card">
+          <h2>Backup</h2>
+          <div class="buttons">
+            <button id="export" type="button" class="btn">Export settings</button>
+            <label class="btn">Import settings<input id="import" type="file" accept="application/json,.json" hidden /></label>
+            <button id="reset" type="button" class="btn danger">Reset to defaults</button>
+          </div>
+          <p class="muted small" id="backupMsg"></p>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

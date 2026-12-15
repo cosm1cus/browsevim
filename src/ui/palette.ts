@@ -10,7 +10,10 @@ import type { KeyResult, Overlay } from './overlay';
 
 export type Scope = 'all' | 'tabs' | 'bookmarks' | 'history' | 'commands';
 const SCOPES: Scope[] = ['all', 'tabs', 'bookmarks', 'history', 'commands'];
-const SEARCH_URL = 'https://www.google.com/search?q=';
+let searchEngine = 'https://www.google.com/search?q=%s';
+export function setSearchEngine(url: string): void {
+  searchEngine = url;
+}
 const MAX_ITEMS = 60;
 
 interface Item {
@@ -208,7 +211,7 @@ export class PaletteOverlay implements Overlay {
 
     const result = out.slice(0, MAX_ITEMS);
     const url = looksLikeUrl(q);
-    const search: Item = { kind: 'search', title: `Search “${q}”`, url: 'google.com', score: 0 };
+    const search: Item = { kind: 'search', title: `Search “${q}” on ${new URL(searchEngine).hostname.replace(/^www\./, '')}`, url: '', score: 0 };
     const tokens = q.split(/\s+/).length;
     const strong = result[0] && result[0].score >= 125 * tokens;
     if (url) result.unshift({ kind: 'url', title: `Open ${prettyUrl(url)}`, url, score: 0 });
@@ -233,7 +236,9 @@ export class PaletteOverlay implements Overlay {
         main.append(u);
       }
       row.append(main);
-      if (it.kind === 'command') row.append(el('kbd', undefined, displaySeq(it.url)));
+      if (it.kind === 'command') {
+        if (it.url) row.append(el('kbd', undefined, displaySeq(it.url)));
+      }
       else row.append(el('span', 'p-kind', it.kind));
       rows.push(row);
     });
@@ -274,7 +279,7 @@ export class PaletteOverlay implements Overlay {
         void it.binding!.cmd.run(1);
         break;
       case 'search':
-        send({ type: 'open', url: SEARCH_URL + encodeURIComponent(this.textQuery()), where });
+        send({ type: 'open', url: searchEngine.replace('%s', encodeURIComponent(this.textQuery())), where });
         break;
       default:
         send({ type: 'open', url: it.url, where });

@@ -1,16 +1,18 @@
 import { browser } from 'wxt/browser';
 import { defineContentScript } from 'wxt/utils/define-content-script';
-import { buildKeymap, type AppApi } from '../core/commands';
+import { buildCommands, buildKeymap, type AppApi } from '../core/commands';
 import { deepActiveElement, isEditable, isInCodeEditor } from '../core/dom';
 import { detectLayout, displaySeq, toAltKey, toKey } from '../core/keys';
-import { Dispatcher, type Keymap } from '../core/keymap';
+import { Dispatcher, type Binding, type Command, type Keymap } from '../core/keymap';
 import { send, type OpenWhere } from '../core/messages';
-import { trackInteractions } from '../core/scroll';
-import { ruleFor } from '../core/sites';
+import { setSmoothScroll, trackInteractions } from '../core/scroll';
+import { DEFAULT_SETTINGS, loadSettings, onSettingsChanged, siteRulesFor, type Settings } from '../core/settings';
+import { ruleFor, type SiteRule } from '../core/sites';
+import { setTheme } from '../ui/host';
 import { clearFind, FindOverlay, hasFindHighlights } from '../ui/find';
 import { HintsOverlay, type HintAction } from '../ui/hints';
 import type { Overlay } from '../ui/overlay';
-import { PaletteOverlay, type Scope } from '../ui/palette';
+import { PaletteOverlay, setSearchEngine, type Scope } from '../ui/palette';
 import { setShowcmd, toast } from '../ui/status';
 import { HelpOverlay, hideWhichKey, scheduleWhichKey } from '../ui/whichkey';
 
@@ -18,11 +20,16 @@ class App implements AppApi {
   private overlay: Overlay | null = null;
   private pass = false;
   private readonly consumed = new Set<string>();
-  private readonly keymap: Keymap;
+  private settings: Settings = DEFAULT_SETTINGS;
+  private commands: Command[];
+  private keymap: Keymap;
+  private siteRules: SiteRule[];
   private readonly dispatcher: Dispatcher;
 
   constructor() {
-    this.keymap = buildKeymap(this);
+    this.commands = buildCommands(this, this.settings);
+    this.keymap = buildKeymap(this.commands, this.settings);
+    this.siteRules = siteRulesFor(this.settings);
     this.dispatcher = new Dispatcher(this.keymap, {
       onPending: (pending, count, node) => {
         setShowcmd(count + displaySeq(pending));
@@ -35,7 +42,21 @@ class App implements AppApi {
     });
   }
 
+  /** Applies settings live: no page reload needed after changing them. */
+  private applySettings(s: Settings): void {
+    this.settings = s;
+    this.commands = buildCommands(this, s);
+    this.keymap = buildKeymap(this.commands, s);
+    this.dispatcher.setKeymap(this.keymap);
+    this.siteRules = siteRulesFor(s);
+    setSmoothScroll(s.smoothScroll);
+    setSearchEngine(s.searchEngine);
+    setTheme(s.theme);
+  }
+
   start(): void {
+    void loadSettings().then((s) => this.applySettings(s));
+    onSettingsChanged((s) => this.applySettings(s));
     // Registered at document_start, so we run before any page listener.
     window.addEventListener('keydown', this.onKeyDown, true);
     window.addEventListener('keyup', this.onKeyUp, true);
@@ -71,7 +92,7 @@ class App implements AppApi {
       return;
     }
 
-    const rule = ruleFor(location.href);
+    const rule = ruleFor(location.href, this.siteRules);
     if (rule?.disabled) return;
 
     if (this.pass) {
@@ -126,7 +147,7 @@ class App implements AppApi {
 
   hints(action: HintAction): void {
     this.closeOverlay();
-    const o: HintsOverlay = new HintsOverlay(action, () => this.overlay === o && this.setOverlay(null));
+    const o: HintsOverlay = new HintsOverlay(action, this.settings.hintAlphabet, () => this.overlay === o && this.setOverlay(null));
     this.setOverlay(o);
     if (!o.open()) this.setOverlay(null);
   }
@@ -138,7 +159,7 @@ class App implements AppApi {
       return;
     }
     this.closeOverlay();
-    const o: PaletteOverlay = new PaletteOverlay(scope, where, this.keymap.bindings, () => this.overlay === o && this.setOverlay(null));
+    const o: PaletteOverlay = new PaletteOverlay(scope, where, this.paletteCommands(), () => this.overlay === o && this.setOverlay(null));
     this.setOverlay(o);
     o.open();
   }
@@ -148,6 +169,11 @@ class App implements AppApi {
     const o: FindOverlay = new FindOverlay(() => this.overlay === o && this.setOverlay(null));
     this.setOverlay(o);
     o.open();
+  }
+
+  /** Every command for the palette, with its key if it has one. */
+  private paletteCommands(): Binding[] {
+    return this.commands.map((cmd) => ({ cmd, keys: this.keymap.keysFor(cmd.id) ?? '' }));
   }
 
   help(): void {

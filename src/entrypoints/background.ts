@@ -116,6 +116,14 @@ async function handle(msg: Request, sender: Browser.runtime.MessageSender): Prom
       return paletteInitial();
     case 'palette:search':
       return paletteSearch(msg.query);
+    case 'reload': {
+      const tab = await currentTab(sender);
+      if (tab?.id !== undefined) await browser.tabs.reload(tab.id, { bypassCache: msg.bypassCache });
+      return;
+    }
+    case 'options':
+      await browser.runtime.openOptionsPage();
+      return;
     case 'palette:relay':
       // A key pressed inside an iframe: show the palette in the top frame instead.
       if (sender.tab?.id !== undefined) {

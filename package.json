@@ -12,10 +12,15 @@
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "wxt build && node tests/e2e/run.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.57",
     "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
     "wxt": "^0.21.5"
   }
 }

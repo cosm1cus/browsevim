@@ -31,8 +31,17 @@ export function uiRoot(): HTMLDivElement {
   return root;
 }
 
+let theme: 'auto' | 'light' | 'dark' = 'auto';
+
+/** 'auto' follows the page; 'light' / 'dark' force the look of panels and hints. */
+export function setTheme(t: 'auto' | 'light' | 'dark'): void {
+  theme = t;
+  refreshTheme();
+}
+
 export function refreshTheme(): void {
-  root?.setAttribute('data-page', pageIsDark() ? 'dark' : 'light');
+  const dark = theme === 'auto' ? pageIsDark() : theme === 'dark';
+  root?.setAttribute('data-page', dark ? 'dark' : 'light');
 }
 
 /** Re-enter the top layer so we sit above anything the page promoted after us. */

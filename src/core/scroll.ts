@@ -91,7 +91,11 @@ interface Anim {
 }
 
 const anims = new WeakMap<Element, Anim>();
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let smooth = true;
+export function setSmoothScroll(on: boolean): void {
+  smooth = on;
+}
+const reducedMotion = () => !smooth || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function setPos(el: Element, x: number, y: number): void {
   // 'instant' overrides CSS `scroll-behavior: smooth`, which would fight our own easing.

@@ -13,6 +13,7 @@ import {
   composedContains, composedParent, deepElementFromPoint, isEditable, viewport, visibleRect, walkElements,
 } from '../core/dom';
 import { toAltKey } from '../core/keys';
+import { makeLabels } from '../core/labels';
 import { send } from '../core/messages';
 import { bringToFront, el, refreshTheme, uiRoot } from './host';
 import type { KeyResult, Overlay } from './overlay';
@@ -26,7 +27,6 @@ const ACTION_LABEL: Record<HintAction, string> = {
   copy: 'COPY LINK',
 };
 
-const ALPHABET = 'sadfjklewcmpgh';
 
 const SELECTOR = [
   'a[href]', 'button', 'input:not([type=hidden])', 'select', 'textarea', 'summary', 'label[for]', 'video[controls]',
@@ -145,18 +145,6 @@ function collect(): Target[] {
   return targets;
 }
 
-/** Prefix-free labels; the first ones are the shortest. */
-export function makeLabels(n: number, alphabet = ALPHABET): string[] {
-  if (n <= 0) return [];
-  const labels = [''];
-  let offset = 0;
-  while (labels.length - offset < n || labels.length === 1) {
-    const p = labels[offset++];
-    for (const ch of alphabet) labels.push(p + ch);
-  }
-  return labels.slice(offset, offset + n);
-}
-
 // ---------- activation ----------
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
@@ -236,6 +224,7 @@ export class HintsOverlay implements Overlay {
 
   constructor(
     private readonly action: HintAction,
+    private readonly alphabet: string,
     private readonly onClose: () => void,
   ) {}
 
@@ -246,7 +235,7 @@ export class HintsOverlay implements Overlay {
       toast('Nothing clickable in view');
       return false;
     }
-    const labels = makeLabels(this.targets.length);
+    const labels = makeLabels(this.targets.length, this.alphabet);
     [...this.targets].sort((a, b) => a.priority - b.priority).forEach((t, i) => (t.label = labels[i]!));
 
     refreshTheme();
@@ -396,7 +385,7 @@ export class HintsOverlay implements Overlay {
     }
     const lower = ch.toLowerCase();
     const shifted = ch !== lower;
-    if (!shifted && ALPHABET.includes(lower)) {
+    if (!shifted && this.alphabet.includes(lower)) {
       const next = this.typed + lower;
       const exact = this.targets.find((t) => t.label === next);
       if (exact) {

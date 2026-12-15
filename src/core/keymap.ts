@@ -69,9 +69,14 @@ export class Dispatcher {
   private count = '';
 
   constructor(
-    private readonly map: Keymap,
+    private map: Keymap,
     private readonly hooks: DispatchHooks,
   ) {}
+
+  setKeymap(map: Keymap): void {
+    this.reset();
+    this.map = map;
+  }
 
   get busy(): boolean {
     return this.pending.length > 0 || this.count !== '';

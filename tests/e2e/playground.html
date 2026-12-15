@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>browsevim test page</title>
+<style>
+  body { font: 15px/1.6 system-ui, sans-serif; margin: 0; padding: 24px 40px; background: var(--bg, #fff); color: var(--fg, #111); }
+  body.dark { --bg: #111318; --fg: #e6e6e6; }
+  nav a { margin-right: 14px; }
+  .row { display: flex; gap: 12px; margin: 16px 0; flex-wrap: wrap; }
+  .card { padding: 14px 18px; border: 1px solid #ccc; border-radius: 10px; cursor: pointer; }
+  #inner { height: 160px; overflow: auto; border: 1px solid #aaa; padding: 8px; }
+  .filler p { margin: 0 0 14px; }
+  #out { font-weight: bold; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#home">Home</a><a href="#docs">Docs</a><a href="#pricing">Pricing</a><a href="#blog">Blog</a><a href="https://example.com/">Example site</a>
+</nav>
+<h1>Test page</h1>
+<p>Status: <span id="out">none</span> · counter: <span id="count">0</span></p>
+<div class="row">
+  <button id="counter">Increment counter</button>
+  <button onclick="document.getElementById('out').textContent='save'">Save draft</button>
+  <div class="card" id="pointer">Pointer div card</div>
+  <label><input type="checkbox" id="cb"> Remember me</label>
+  <select id="sel"><option>One</option><option>Two</option></select>
+</div>
+<div class="row">
+  <input id="name" placeholder="Your name">
+  <textarea id="notes" placeholder="Notes"></textarea>
+</div>
+<div class="row">
+  <open-widget></open-widget>
+  <closed-widget></closed-widget>
+</div>
+<div id="inner">
+  <p>Inner scroll container — line 1</p><p>line 2</p><p>line 3</p><p>line 4</p><p>line 5</p><p>line 6</p><p>line 7</p><p>line 8</p><p>line 9</p><p>line 10</p><p>line 11</p><p>line 12</p>
+</div>
+<div class="filler" id="filler"></div>
+<a href="#page2" rel="next" id="nextlink">Next »</a>
+<script>
+  document.getElementById('counter').addEventListener('click', () => {
+    const c = document.getElementById('count'); c.textContent = String(Number(c.textContent) + 1);
+  });
+  document.getElementById('pointer').addEventListener('click', () => (document.getElementById('out').textContent = 'pointer'));
+  customElements.define('open-widget', class extends HTMLElement {
+    connectedCallback() {
+      const r = this.attachShadow({ mode: 'open' });
+      r.innerHTML = '<button>Open shadow button</button>';
+      r.querySelector('button').onclick = () => (document.getElementById('out').textContent = 'open-shadow');
+    }
+  });
+  customElements.define('closed-widget', class extends HTMLElement {
+    connectedCallback() {
+      const r = this.attachShadow({ mode: 'closed' });
+      r.innerHTML = '<button>Closed shadow button</button>';
+      r.querySelector('button').onclick = () => (document.getElementById('out').textContent = 'closed-shadow');
+    }
+  });
+  const f = document.getElementById('filler');
+  for (let i = 1; i <= 120; i++) f.insertAdjacentHTML('beforeend', `<p>Filler paragraph ${i}. Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>`);
+  if (location.search.includes('dark')) document.body.classList.add('dark');
+</script>
+</body>
+</html>

@@ -4,9 +4,11 @@ import type { Scope } from '../ui/palette';
 import { findNext } from '../ui/find';
 import { flashRect, toast } from '../ui/status';
 import { isEditable, visibleRect, walkElements } from './dom';
-import { Keymap, type Command, type Group } from './keymap';
+import { COMMANDS, DEFAULT_MAPPINGS, PREFIX_LABELS } from './commandList';
+import { Keymap, type Command } from './keymap';
 import { send, type OpenWhere, type TabOp } from './messages';
 import { pageHeight, scrollBy, scrollTo } from './scroll';
+import { applyMappings, parseMappings, type Settings } from './settings';
 
 export interface AppApi {
   hints(action: HintAction): void;
@@ -14,12 +16,6 @@ export interface AppApi {
   find(): void;
   help(): void;
   passMode(): void;
-}
-
-const STEP = 70;
-
-function cmd(id: string, desc: string, group: Group, run: Command['run']): Command {
-  return { id, desc, group, run };
 }
 
 const tab = (op: TabOp) => (count: number) => send({ type: 'tab', op, count });
@@ -76,68 +72,82 @@ async function copy(text: string, what: string): Promise<void> {
   toast((await copyText(text)) ? `Copied ${what}` : 'Copy failed');
 }
 
-export function buildKeymap(app: AppApi): Keymap {
+type Runner = (count: number) => unknown;
+
+function runners(app: AppApi, settings: Settings): Record<string, Runner> {
+  const step = settings.scrollStep;
+  return {
+    'scroll.down': (n) => scrollBy(0, step * n),
+    'scroll.up': (n) => scrollBy(0, -step * n),
+    'scroll.left': (n) => scrollBy(-step * n, 0),
+    'scroll.right': (n) => scrollBy(step * n, 0),
+    'scroll.halfDown': (n) => scrollBy(0, (pageHeight() / 2) * n),
+    'scroll.halfUp': (n) => scrollBy(0, (-pageHeight() / 2) * n),
+    'scroll.pageDown': (n) => scrollBy(0, pageHeight() * 0.9 * n),
+    'scroll.pageUp': (n) => scrollBy(0, -pageHeight() * 0.9 * n),
+    'scroll.top': () => scrollTo({ y: 0 }),
+    'scroll.bottom': () => scrollTo({ y: Infinity }),
+
+    'hints.open': () => app.hints('open'),
+    'hints.newtab': () => app.hints('newtab'),
+    'hints.copy': () => app.hints('copy'),
+    'page.focusInput': (n) => focusFirstInput(n),
+
+    'find.start': () => app.find(),
+    'find.next': (n) => findNext(n),
+    'find.prev': (n) => findNext(-n),
+
+    'page.back': (n) => history.go(-n),
+    'page.forward': (n) => history.go(n),
+    'page.reload': () => location.reload(),
+    'page.hardReload': () => send({ type: 'reload', bypassCache: true }),
+    'page.up': (n) => urlUp(n),
+    'page.root': () => (location.href = location.origin + '/'),
+    'page.next': () => followRel('next'),
+    'page.prev': () => followRel('prev'),
+
+    'tab.next': tab('next'),
+    'tab.prev': tab('prev'),
+    'tab.first': tab('first'),
+    'tab.last': tab('last'),
+    'tab.mru': tab('previous-used'),
+    'tab.close': tab('close'),
+    'tab.restore': tab('restore'),
+    'tab.duplicate': tab('duplicate'),
+    'tab.pin': tab('pin'),
+
+    'palette.open': () => app.palette('all', 'current'),
+    'palette.openNew': () => app.palette('all', 'newtab'),
+    'palette.newTab': () => app.palette('all', 'newtab'),
+    'palette.tabs': () => app.palette('tabs', 'current'),
+    'palette.commands': () => app.palette('commands', 'current'),
+    'palette.history': () => app.palette('history', 'current'),
+    'palette.bookmarks': () => app.palette('bookmarks', 'current'),
+
+    'copy.url': () => copy(location.href, 'URL'),
+    'copy.markdown': () => copy(`[${document.title}](${location.href})`, 'Markdown link'),
+    'copy.title': () => copy(document.title, 'title'),
+
+    'mode.pass': () => app.passMode(),
+    help: () => app.help(),
+    'settings.open': () => send({ type: 'options' }),
+  };
+}
+
+/** All commands, bound or not (for the command palette). */
+export function buildCommands(app: AppApi, settings: Settings): Command[] {
+  const run = runners(app, settings);
+  return COMMANDS.map((c) => ({ ...c, run: run[c.id] ?? (() => toast(`Not implemented: ${c.id}`)) }));
+}
+
+export function buildKeymap(commands: Command[], settings: Settings): Keymap {
+  const byId = new Map(commands.map((c) => [c.id, c]));
   const k = new Keymap();
-
-  // Scroll
-  k.bind('j', cmd('scroll.down', 'Scroll down', 'Scroll', (n) => scrollBy(0, STEP * n)));
-  k.bind('k', cmd('scroll.up', 'Scroll up', 'Scroll', (n) => scrollBy(0, -STEP * n)));
-  k.bind('h', cmd('scroll.left', 'Scroll left', 'Scroll', (n) => scrollBy(-STEP * n, 0)));
-  k.bind('l', cmd('scroll.right', 'Scroll right', 'Scroll', (n) => scrollBy(STEP * n, 0)));
-  k.bind('d', cmd('scroll.halfDown', 'Half page down', 'Scroll', (n) => scrollBy(0, (pageHeight() / 2) * n)));
-  k.bind('u', cmd('scroll.halfUp', 'Half page up', 'Scroll', (n) => scrollBy(0, (-pageHeight() / 2) * n)));
-  k.bind('gg', cmd('scroll.top', 'Top of page', 'Scroll', () => scrollTo({ y: 0 })));
-  k.bind('G', cmd('scroll.bottom', 'Bottom of page', 'Scroll', () => scrollTo({ y: Infinity })));
-
-  // Hints
-  k.bind('f', cmd('hints.open', 'Click / open an element', 'Hints', () => app.hints('open')));
-  k.bind('F', cmd('hints.newtab', 'Open link in background tab', 'Hints', () => app.hints('newtab')));
-  k.bind('yf', cmd('hints.copy', 'Copy a link', 'Hints', () => app.hints('copy')));
-  k.bind('gi', cmd('page.focusInput', 'Focus text field (count = nth)', 'Hints', (n) => focusFirstInput(n)));
-
-  // Page
-  k.bind('H', cmd('page.back', 'Back', 'Page', (n) => history.go(-n)));
-  k.bind('L', cmd('page.forward', 'Forward', 'Page', (n) => history.go(n)));
-  k.bind('r', cmd('page.reload', 'Reload', 'Page', () => location.reload()));
-  k.bind('gu', cmd('page.up', 'Go up the URL path', 'Page', (n) => urlUp(n)));
-  k.bind('gU', cmd('page.root', 'Go to site root', 'Page', () => (location.href = location.origin + '/')));
-  k.bind(']]', cmd('page.next', 'Next page', 'Page', () => followRel('next')));
-  k.bind('[[', cmd('page.prev', 'Previous page', 'Page', () => followRel('prev')));
-
-  // Tabs
-  k.bind('K', cmd('tab.next', 'Next tab', 'Tabs', tab('next')));
-  k.bind('J', cmd('tab.prev', 'Previous tab', 'Tabs', tab('prev')));
-  k.bind('g0', cmd('tab.first', 'First tab', 'Tabs', tab('first')));
-  k.bind('g$', cmd('tab.last', 'Last tab', 'Tabs', tab('last')));
-  k.bind('^', cmd('tab.mru', 'Last used tab', 'Tabs', tab('previous-used')));
-  k.bind('x', cmd('tab.close', 'Close tab', 'Tabs', tab('close')));
-  k.bind('X', cmd('tab.restore', 'Reopen closed tab', 'Tabs', tab('restore')));
-  k.bind('<Space>d', cmd('tab.duplicate', 'Duplicate tab', 'Tabs', tab('duplicate')));
-  k.bind('<Space>p', cmd('tab.pin', 'Pin / unpin tab', 'Tabs', tab('pin')));
-
-  // Find in page
-  k.bind('/', cmd('find.start', 'Search in page', 'Find', () => app.find()));
-  k.bind('n', cmd('find.next', 'Next match', 'Find', (n) => findNext(n)));
-  k.bind('N', cmd('find.prev', 'Previous match', 'Find', (n) => findNext(-n)));
-
-  // Palette
-  k.bind('o', cmd('palette.open', 'Open URL, bookmark, history', 'Open', () => app.palette('all', 'current')));
-  k.bind('O', cmd('palette.openNew', 'Open … in new tab', 'Open', () => app.palette('all', 'newtab')));
-  k.bind('t', cmd('palette.newTab', 'New tab', 'Open', () => app.palette('all', 'newtab')));
-  k.bind('b', cmd('palette.tabs', 'Switch tab', 'Open', () => app.palette('tabs', 'current')));
-  k.bind(':', cmd('palette.commands', 'Command palette', 'Open', () => app.palette('commands', 'current')));
-  k.bind('<Space>h', cmd('palette.history', 'Search history', 'Open', () => app.palette('history', 'current')));
-  k.bind('<Space>b', cmd('palette.bookmarks', 'Search bookmarks', 'Open', () => app.palette('bookmarks', 'current')));
-
-  // Clipboard
-  k.bind('yy', cmd('copy.url', 'Copy page URL', 'Clipboard', () => copy(location.href, 'URL')));
-  k.bind('ym', cmd('copy.markdown', 'Copy Markdown link', 'Clipboard', () => copy(`[${document.title}](${location.href})`, 'Markdown link')));
-  k.bind('yt', cmd('copy.title', 'Copy page title', 'Clipboard', () => copy(document.title, 'title')));
-
-  // Modes
-  k.bind('i', cmd('mode.pass', 'Pass keys to page (Esc exits)', 'Modes', () => app.passMode()));
-  k.bind('?', cmd('help', 'Show all keys', 'Modes', () => app.help()));
-
-  k.label('g', 'go to').label('y', 'copy').label('<Space>', 'leader').label(']', 'next').label('[', 'previous');
+  const list = applyMappings(DEFAULT_MAPPINGS, parseMappings(settings.mappings).ops);
+  for (const [keys, id] of list) {
+    const cmd = byId.get(id);
+    if (cmd) k.bind(keys, cmd);
+  }
+  for (const [prefix, label] of PREFIX_LABELS) k.label(prefix, label);
   return k;
 }

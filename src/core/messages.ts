@@ -19,7 +19,9 @@ export type Request =
   | { type: 'activate'; tabId: number; windowId?: number }
   | { type: 'palette:initial' }
   | { type: 'palette:search'; query: string }
-  | { type: 'palette:relay'; scope: string; where: OpenWhere };
+  | { type: 'palette:relay'; scope: string; where: OpenWhere }
+  | { type: 'reload'; bypassCache: boolean }
+  | { type: 'options' };
 
 export function send<T = unknown>(msg: Request): Promise<T> {
   return browser.runtime.sendMessage(msg) as Promise<T>;
