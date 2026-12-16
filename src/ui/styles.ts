@@ -48,6 +48,7 @@ mark { background: none; color: var(--hl); font-weight: 650; }
   animation: pop .11s ease-out both;
 }
 .hint .typed { color: var(--pill-dim); }
+.hint.done { background: color-mix(in srgb, var(--pill-bg) 35%, transparent); color: var(--pill-dim); text-decoration: line-through; box-shadow: none; }
 .hint.sel { background: var(--ring); color: var(--ring-fg); }
 .hint[hidden] { display: none; }
 @keyframes pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
@@ -57,6 +58,15 @@ mark { background: none; color: var(--hl); font-weight: 650; }
   box-shadow: 0 0 0 2px var(--ring), 0 0 0 6px color-mix(in srgb, var(--ring) 22%, transparent);
   transition: left .1s ease, top .1s ease, width .1s ease, height .1s ease;
 }
+.vcursor {
+  position: fixed; pointer-events: none; border-radius: 2px;
+  background: color-mix(in srgb, var(--ring) 55%, transparent);
+  box-shadow: 0 0 0 1px var(--ring);
+  animation: vblink 1.06s steps(1) infinite;
+}
+.vcursor.visual, .vcursor.line { background: color-mix(in srgb, var(--ring) 35%, transparent); animation: none; }
+.vcursor.bar { background: var(--ring); box-shadow: none; }
+@keyframes vblink { 50% { opacity: .25; } }
 .ring.flash { animation: flash .38s ease-out forwards; }
 @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03); } }
 
@@ -145,6 +155,10 @@ mark { background: none; color: var(--hl); font-weight: 650; }
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .palette.popup .p-list { flex: 1; max-height: none; }
+
+/* new tab page: always open, roomier */
+.palette.newtab { top: 22vh; width: min(720px, 92vw); animation: none; }
+.palette.newtab .p-list { max-height: min(520px, 56vh); }
 
 /* ---------- find bar ---------- */
 .findbar {

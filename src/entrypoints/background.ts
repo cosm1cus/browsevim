@@ -5,7 +5,31 @@ import type { PaletteItemData, Request } from '../core/messages';
 type Tab = Browser.tabs.Tab;
 
 // Most-recently-used tab order, for "go to previous tab" and palette ordering.
+// MV3 service workers are stopped when idle, so the order is kept in storage.session (cleared
+// when the browser quits) and, failing that, rebuilt from the tabs' lastAccessed times.
 const mru: number[] = [];
+const MRU_KEY = 'mru';
+let mruReady: Promise<void> | null = null;
+
+function loadMru(): Promise<void> {
+  return (mruReady ??= (async () => {
+    const saved = await browser.storage.session?.get(MRU_KEY).then((r) => r[MRU_KEY], () => undefined);
+    const tabs = await browser.tabs.query({});
+    const live = new Set(tabs.map((t) => t.id));
+    const known = new Set(mru);
+    if (Array.isArray(saved)) {
+      for (const id of saved) if (typeof id === 'number' && live.has(id) && !known.has(id)) (mru.push(id), known.add(id));
+    }
+    const rest = tabs
+      .filter((t) => t.id !== undefined && !known.has(t.id))
+      .sort((a, b) => ((b as Tab & { lastAccessed?: number }).lastAccessed ?? 0) - ((a as Tab & { lastAccessed?: number }).lastAccessed ?? 0));
+    for (const t of rest) mru.push(t.id!);
+  })());
+}
+
+function saveMru(): void {
+  void browser.storage.session?.set({ [MRU_KEY]: mru.slice(0, 200) }).catch(() => {});
+}
 
 async function currentTab(sender: Browser.runtime.MessageSender): Promise<Tab | undefined> {
   if (sender.tab) return sender.tab;
@@ -48,6 +72,7 @@ async function tabOp(op: string, count: number, tab: Tab): Promise<void> {
       await browser.tabs.update(tab.id!, { pinned: !tab.pinned });
       break;
     case 'previous-used': {
+      await loadMru();
       const prev = mru.find((id) => id !== tab.id);
       if (prev !== undefined) {
         const t = await browser.tabs.get(prev);
@@ -70,9 +95,13 @@ function tabItem(t: Tab): PaletteItemData {
   };
 }
 
-async function paletteInitial(): Promise<PaletteItemData[]> {
+async function paletteInitial(sender: Browser.runtime.MessageSender): Promise<PaletteItemData[]> {
+  await loadMru();
   const tabs = await browser.tabs.query({});
+  // The tab you're on goes last: switching to it does nothing.
+  const self = sender.tab?.id ?? (await currentTab(sender))?.id;
   const rank = (id?: number) => {
+    if (id === self) return 2e6;
     const i = id === undefined ? -1 : mru.indexOf(id);
     return i === -1 ? 1e6 : i;
   };
@@ -105,15 +134,18 @@ async function handle(msg: Request, sender: Browser.runtime.MessageSender): Prom
     case 'open': {
       const tab = await currentTab(sender);
       if (msg.where === 'current' && tab?.id !== undefined) await browser.tabs.update(tab.id, { url: msg.url });
-      else await browser.tabs.create({ url: msg.url, active: msg.where === 'newtab', index: tab ? tab.index + 1 : undefined, openerTabId: tab?.id });
+      // Background tabs go after the opener's other children, in order, like Ctrl+click.
+      else if (msg.where === 'background') await browser.tabs.create({ url: msg.url, active: false, openerTabId: tab?.id });
+      else await browser.tabs.create({ url: msg.url, active: true, index: tab ? tab.index + 1 : undefined, openerTabId: tab?.id });
       return;
     }
     case 'activate':
       await browser.tabs.update(msg.tabId, { active: true });
       if (msg.windowId !== undefined) await browser.windows.update(msg.windowId, { focused: true });
+      if (msg.closeSender && sender.tab?.id !== undefined && sender.tab.id !== msg.tabId) await browser.tabs.remove(sender.tab.id);
       return;
     case 'palette:initial':
-      return paletteInitial();
+      return paletteInitial(sender);
     case 'palette:search':
       return paletteSearch(msg.query);
     case 'reload': {
@@ -124,6 +156,38 @@ async function handle(msg: Request, sender: Browser.runtime.MessageSender): Prom
     case 'options':
       await browser.runtime.openOptionsPage();
       return;
+    case 'mark:jump': {
+      // A–Z marks: switch to a tab showing that page, or open it, then scroll.
+      const tabs = await browser.tabs.query({});
+      const strip = (u?: string) => (u ?? '').replace(/#.*$/, '');
+      const scroll = (tabId: number) => browser.tabs.sendMessage(tabId, { type: 'mark:scroll', mark: msg.mark }, { frameId: 0 }).catch(() => {});
+      const found = tabs.find((t) => strip(t.url) === msg.mark.url);
+      if (found?.id !== undefined) {
+        await browser.tabs.update(found.id, { active: true });
+        await browser.windows.update(found.windowId, { focused: true });
+        await scroll(found.id);
+        return;
+      }
+      const from = await currentTab(sender);
+      const created = await browser.tabs.create({ url: msg.mark.url, index: from ? from.index + 1 : undefined });
+      const onUpdated = (id: number, info: { status?: string }) => {
+        if (id !== created.id || info.status !== 'complete') return;
+        browser.tabs.onUpdated.removeListener(onUpdated);
+        void scroll(id);
+      };
+      browser.tabs.onUpdated.addListener(onUpdated);
+      return;
+    }
+    case 'frame:id':
+      return sender.frameId ?? 0;
+    case 'frame:hello':
+      if (sender.tab?.id !== undefined && sender.frameId !== undefined) {
+        await browser.tabs.sendMessage(sender.tab.id, { type: 'frame:hello', nonce: msg.nonce, frameId: sender.frameId }, { frameId: msg.to });
+      }
+      return;
+    case 'frame:send':
+      if (sender.tab?.id === undefined) return;
+      return browser.tabs.sendMessage(sender.tab.id, msg.msg, { frameId: msg.frameId });
     case 'palette:relay':
       // A key pressed inside an iframe: show the palette in the top frame instead.
       if (sender.tab?.id !== undefined) {
@@ -134,15 +198,26 @@ async function handle(msg: Request, sender: Browser.runtime.MessageSender): Prom
 }
 
 export default defineBackground(() => {
-  browser.tabs.onActivated.addListener(({ tabId }) => {
+  const touch = async (tabId: number) => {
+    await loadMru();
     const i = mru.indexOf(tabId);
     if (i !== -1) mru.splice(i, 1);
     mru.unshift(tabId);
     if (mru.length > 200) mru.length = 200;
+    saveMru();
+  };
+  browser.tabs.onActivated.addListener(({ tabId }) => touch(tabId));
+  // Switching windows changes the tab you're looking at without activating anything.
+  browser.windows.onFocusChanged.addListener(async (windowId) => {
+    if (windowId === browser.windows.WINDOW_ID_NONE) return;
+    const [t] = await browser.tabs.query({ active: true, windowId });
+    if (t?.id !== undefined) await touch(t.id);
   });
-  browser.tabs.onRemoved.addListener((tabId) => {
+  browser.tabs.onRemoved.addListener(async (tabId) => {
+    await loadMru();
     const i = mru.indexOf(tabId);
     if (i !== -1) mru.splice(i, 1);
+    saveMru();
   });
 
   browser.commands.onCommand.addListener(async (command) => {

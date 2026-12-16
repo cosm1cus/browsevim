@@ -108,7 +108,7 @@ function maxOf(el: Element) {
   return { x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight };
 }
 
-function animateTo(el: Element, x: number, y: number): void {
+export function animateTo(el: Element, x: number, y: number): void {
   const max = maxOf(el);
   x = Math.max(0, Math.min(max.x, x));
   y = Math.max(0, Math.min(max.y, y));

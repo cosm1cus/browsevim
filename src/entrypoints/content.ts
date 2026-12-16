@@ -4,17 +4,25 @@ import { buildCommands, buildKeymap, type AppApi } from '../core/commands';
 import { deepActiveElement, isEditable, isInCodeEditor } from '../core/dom';
 import { detectLayout, displaySeq, toAltKey, toKey } from '../core/keys';
 import { Dispatcher, type Binding, type Command, type Keymap } from '../core/keymap';
-import { send, type OpenWhere } from '../core/messages';
+import { send, type FrameMsg, type MarkData, type OpenWhere } from '../core/messages';
 import { setSmoothScroll, trackInteractions } from '../core/scroll';
 import { DEFAULT_SETTINGS, loadSettings, onSettingsChanged, siteRulesFor, type Settings } from '../core/settings';
 import { ruleFor, type SiteRule } from '../core/sites';
 import { setTheme } from '../ui/host';
-import { clearFind, FindOverlay, hasFindHighlights } from '../ui/find';
-import { HintsOverlay, type HintAction } from '../ui/hints';
+import { clearFind, clearTree, findNext, FindOverlay, focusForParent, hasFindHighlights, searchForParent, showForParent } from '../ui/find';
+import { focusTop, inTop, isTop, listenForProbes, onHello } from '../ui/frames';
+import { activateForParent, collectForParent, HintsOverlay, type HintAction } from '../ui/hints';
 import type { Overlay } from '../ui/overlay';
+import { goToSpot, MarkPrompt, rememberSpot } from '../ui/marks';
 import { PaletteOverlay, setSearchEngine, type Scope } from '../ui/palette';
 import { setShowcmd, toast } from '../ui/status';
+import { startFromPage, VisualMode, type VisualKind, type VisualStart } from '../ui/visual';
 import { HelpOverlay, hideWhichKey, scheduleWhichKey } from '../ui/whichkey';
+
+type Incoming =
+  | FrameMsg
+  | { type: 'palette:open'; scope?: Scope; where?: OpenWhere }
+  | { type: 'mark:scroll'; mark: MarkData };
 
 class App implements AppApi {
   private overlay: Overlay | null = null;
@@ -66,10 +74,61 @@ class App implements AppApi {
     trackInteractions();
     detectLayout();
     window.addEventListener('focus', detectLayout);
-    if (window === window.top) {
-      browser.runtime.onMessage.addListener((msg: { type?: string; scope?: Scope; where?: OpenWhere }) => {
-        if (msg?.type === 'palette:open') this.palette(msg.scope ?? 'all', msg.where ?? 'current');
-      });
+    listenForProbes();
+    // sendResponse + `return true` works in every Chromium version and in Firefox.
+    browser.runtime.onMessage.addListener((msg: Incoming, _sender, sendResponse) => {
+      let res: unknown;
+      try {
+        res = this.onMessage(msg);
+      } catch (err) {
+        console.warn('[browsevim]', err);
+      }
+      Promise.resolve(res).then(
+        (v) => sendResponse(v ?? null),
+        () => sendResponse(null),
+      );
+      return true;
+    });
+  }
+
+  private onMessage(msg: Incoming): unknown {
+    switch (msg?.type) {
+      case 'frame:hello':
+        onHello(msg.nonce, msg.frameId);
+        return;
+      case 'hints:collect':
+        return collectForParent(msg.action as HintAction);
+      case 'hints:activate':
+        return activateForParent(msg.index, msg.action as HintAction);
+      case 'find:search':
+        return searchForParent(msg.query);
+      case 'find:show':
+        return showForParent(msg.index);
+      case 'find:clear':
+        clearTree();
+        return;
+      case 'find:focus':
+        focusForParent();
+        return;
+    }
+    if (!isTop) return;
+    switch (msg?.type) {
+      case 'palette:open':
+        this.palette(msg.scope ?? 'all', msg.where ?? 'current');
+        return;
+      case 'mark:scroll':
+        rememberSpot();
+        goToSpot(msg.mark);
+        return;
+      case 'run':
+        // A key pressed inside an iframe: this frame takes over, keyboard included.
+        focusTop();
+        if (msg.what === 'hints') this.hints(msg.action);
+        else if (msg.what === 'find') this.find();
+        else if (msg.what === 'help') this.help();
+        else if (msg.what === 'findNext') void findNext(msg.delta);
+        else if (msg.what === 'clearFind') clearTree();
+        return;
     }
   }
 
@@ -146,10 +205,15 @@ class App implements AppApi {
   // ---- AppApi ----
 
   hints(action: HintAction): void {
+    if (!isTop && action !== 'caret') {
+      // Hints cover the whole page, iframes included: the top frame shows them.
+      inTop({ type: 'run', what: 'hints', action });
+      return;
+    }
     this.closeOverlay();
     const o: HintsOverlay = new HintsOverlay(action, this.settings.hintAlphabet, () => this.overlay === o && this.setOverlay(null));
     this.setOverlay(o);
-    if (!o.open()) this.setOverlay(null);
+    void o.open().then((ok) => !ok && this.overlay === o && this.setOverlay(null));
   }
 
   palette(scope: Scope, where: OpenWhere): void {
@@ -164,9 +228,48 @@ class App implements AppApi {
     o.open();
   }
 
-  find(): void {
+  marks(mode: 'set' | 'jump'): void {
     this.closeOverlay();
+    const o: MarkPrompt = new MarkPrompt(mode, () => this.overlay === o && this.setOverlay(null));
+    this.setOverlay(o);
+    o.open();
+  }
+
+  find(): void {
+    if (!isTop) {
+      inTop({ type: 'run', what: 'find' });
+      return;
+    }
+    this.closeOverlay();
+    rememberSpot();
     const o: FindOverlay = new FindOverlay(() => this.overlay === o && this.setOverlay(null));
+    this.setOverlay(o);
+    o.open();
+  }
+
+  /**
+   * v / V: start from the page's selection or the current search match if there is one;
+   * otherwise hint the visible blocks of text and put a caret where you pick.
+   */
+  visual(line: boolean): void {
+    this.closeOverlay();
+    const start = startFromPage();
+    if (start) {
+      this.openVisual(start, line ? 'line' : 'visual');
+      return;
+    }
+    const o: HintsOverlay = new HintsOverlay(
+      'caret',
+      this.settings.hintAlphabet,
+      () => this.overlay === o && this.setOverlay(null),
+      (pos) => this.openVisual({ anchor: pos, cursor: pos }, line ? 'line' : 'caret'),
+    );
+    this.setOverlay(o);
+    void o.open().then((ok) => !ok && this.overlay === o && this.setOverlay(null));
+  }
+
+  private openVisual(start: VisualStart, kind: VisualKind): void {
+    const o: VisualMode = new VisualMode(start, kind, this.settings.searchEngine, () => this.overlay === o && this.setOverlay(null));
     this.setOverlay(o);
     o.open();
   }
@@ -177,6 +280,10 @@ class App implements AppApi {
   }
 
   help(): void {
+    if (!isTop) {
+      inTop({ type: 'run', what: 'help' });
+      return;
+    }
     this.closeOverlay();
     const o: HelpOverlay = new HelpOverlay(this.keymap, () => this.overlay === o && this.setOverlay(null));
     this.setOverlay(o);

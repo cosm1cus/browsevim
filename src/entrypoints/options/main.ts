@@ -25,6 +25,8 @@ const ui = {
   step: $<HTMLInputElement>('step'),
   stepOut: $<HTMLOutputElement>('stepOut'),
   smooth: $<HTMLInputElement>('smooth'),
+  newTab: $<HTMLInputElement>('newTab'),
+  newTabFocus: $<HTMLInputElement>('newTabFocus'),
   alphabet: $<HTMLInputElement>('alphabet'),
   alphabetError: $('alphabetError'),
   alphabetPreview: $('alphabetPreview'),
@@ -116,6 +118,11 @@ function initGeneral(): void {
     update({ scrollStep: Number(ui.step.value) });
   });
   ui.smooth.addEventListener('change', () => update({ smoothScroll: ui.smooth.checked }));
+  ui.newTab.addEventListener('change', () => {
+    update({ newTab: ui.newTab.checked });
+    ui.newTabFocus.disabled = !ui.newTab.checked;
+  });
+  ui.newTabFocus.addEventListener('change', () => update({ newTabFocus: ui.newTabFocus.checked }));
 
   ui.alphabet.addEventListener('input', () => {
     const a = ui.alphabet.value.trim().toLowerCase();
@@ -162,7 +169,7 @@ function renderMappingProblems(): void {
   renderProblems(ui.mappingProblems, problems, prefixConflicts(effectiveMappings()));
 }
 
-const GROUPS: Group[] = ['Scroll', 'Page', 'Hints', 'Find', 'Tabs', 'Open', 'Clipboard', 'Modes'];
+const GROUPS: Group[] = ['Scroll', 'Page', 'Hints', 'Find', 'Visual', 'Tabs', 'Open', 'Clipboard', 'Modes'];
 
 function renderCommands(): void {
   const q = ui.cmdFilter.value.trim().toLowerCase();
@@ -338,6 +345,9 @@ function render(): void {
   ui.step.value = String(settings.scrollStep);
   ui.stepOut.value = `${settings.scrollStep} px`;
   ui.smooth.checked = settings.smoothScroll;
+  ui.newTab.checked = settings.newTab;
+  ui.newTabFocus.checked = settings.newTabFocus;
+  ui.newTabFocus.disabled = !settings.newTab;
   ui.alphabet.value = settings.hintAlphabet;
   ui.alphabetError.textContent = '';
   renderAlphabetPreview(settings.hintAlphabet);

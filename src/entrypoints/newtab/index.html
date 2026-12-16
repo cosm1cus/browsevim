@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>New Tab</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #f7f7f8; color: #18181b; overflow: hidden;
+        font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif; }
+      @media (prefers-color-scheme: dark) { html, body { background: #0f0f11; color: #f4f4f5; } }
+      .clock { position: fixed; left: 0; right: 0; top: calc(22vh - 92px); text-align: center; user-select: none; }
+      .clock .time { font-size: 44px; font-weight: 300; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      .clock .date { margin-top: 2px; font-size: 13px; opacity: .55; }
+      .note { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; opacity: .5; }
+      .note kbd { font: 600 11px ui-monospace, "Cascadia Code", Consolas, monospace; padding: 1px 5px; border-radius: 4px; background: rgba(127,127,127,.16); }
+      .off { max-width: 520px; margin: 30vh auto 0; text-align: center; opacity: .7; }
+    </style>
+  </head>
+  <body>
+    <div class="clock" hidden><div class="time"></div><div class="date"></div></div>
+    <div class="note" hidden>Start typing to search tabs, bookmarks and history · <kbd>Tab</kbd> scope · <kbd>⇧↵</kbd> new tab</div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

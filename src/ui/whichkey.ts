@@ -41,7 +41,7 @@ function showWhichKey(pending: string[], node: KeyNode): void {
   root.append(panel);
 }
 
-const GROUP_ORDER: Group[] = ['Scroll', 'Page', 'Hints', 'Find', 'Tabs', 'Open', 'Clipboard', 'Modes'];
+const GROUP_ORDER: Group[] = ['Motion', 'Visual', 'Scroll', 'Page', 'Hints', 'Find', 'Tabs', 'Open', 'Clipboard', 'Modes'];
 
 export class HelpOverlay implements Overlay {
   private nodes: HTMLElement[] = [];
@@ -49,6 +49,8 @@ export class HelpOverlay implements Overlay {
   constructor(
     private readonly keymap: Keymap,
     private readonly onClose: () => void,
+    private readonly title = 'browsevim',
+    private readonly subtitle = 'Counts work too: 5j, 3x. Press Esc or ? to close.',
   ) {}
 
   open(): void {
@@ -58,7 +60,7 @@ export class HelpOverlay implements Overlay {
     const backdrop = el('div', 'backdrop');
     backdrop.addEventListener('mousedown', () => this.close());
     const box = el('div', 'help panel');
-    box.append(el('h1', undefined, 'browsevim'), el('p', 'sub muted', 'Counts work too: 5j, 3x. Press Esc or ? to close.'));
+    box.append(el('h1', undefined, this.title), el('p', 'sub muted', this.subtitle));
     const cols = el('div', 'cols');
     for (const group of GROUP_ORDER) {
       const items = this.keymap.bindings.filter((b) => b.cmd.group === group);

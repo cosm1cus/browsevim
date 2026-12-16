@@ -39,6 +39,7 @@
   <p>Inner scroll container — line 1</p><p>line 2</p><p>line 3</p><p>line 4</p><p>line 5</p><p>line 6</p><p>line 7</p><p>line 8</p><p>line 9</p><p>line 10</p><p>line 11</p><p>line 12</p>
 </div>
 <div class="filler" id="filler"></div>
+<shadow-article>slotted quagga text</shadow-article>
 <a href="#page2" rel="next" id="nextlink">Next »</a>
 <script>
   document.getElementById('counter').addEventListener('click', () => {
@@ -57,6 +58,12 @@
       const r = this.attachShadow({ mode: 'closed' });
       r.innerHTML = '<button>Closed shadow button</button>';
       r.querySelector('button').onclick = () => (document.getElementById('out').textContent = 'closed-shadow');
+    }
+  });
+  customElements.define('shadow-article', class extends HTMLElement {
+    connectedCallback() {
+      const r = this.attachShadow({ mode: 'closed' });
+      r.innerHTML = '<h2>Inside a closed shadow root</h2><p>The zebracorn lives here. <slot></slot> And then more words.</p>';
     }
   });
   const f = document.getElementById('filler');

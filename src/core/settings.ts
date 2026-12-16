@@ -21,6 +21,10 @@ export interface Settings {
   scrollStep: number;
   smoothScroll: boolean;
   theme: Theme;
+  /** Replace the browser's new tab page with the palette. */
+  newTab: boolean;
+  /** On the new tab page, take the keyboard from the address bar. */
+  newTabFocus: boolean;
 }
 
 export const SEARCH_ENGINES: { name: string; url: string }[] = [
@@ -41,6 +45,8 @@ export const DEFAULT_SETTINGS: Settings = {
   scrollStep: 70,
   smoothScroll: true,
   theme: 'auto',
+  newTab: true,
+  newTabFocus: true,
 };
 
 const KEY = 'settings';
@@ -78,6 +84,8 @@ export function normalize(raw: unknown): Settings {
   if (typeof r.scrollStep === 'number' && r.scrollStep >= 10 && r.scrollStep <= 600) s.scrollStep = Math.round(r.scrollStep);
   if (typeof r.smoothScroll === 'boolean') s.smoothScroll = r.smoothScroll;
   if (r.theme === 'auto' || r.theme === 'light' || r.theme === 'dark') s.theme = r.theme;
+  if (typeof r.newTab === 'boolean') s.newTab = r.newTab;
+  if (typeof r.newTabFocus === 'boolean') s.newTabFocus = r.newTabFocus;
   return s;
 }
 

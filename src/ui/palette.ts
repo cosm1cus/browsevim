@@ -61,11 +61,14 @@ export class PaletteOverlay implements Overlay {
     private readonly where: OpenWhere,
     private readonly commands: Binding[],
     private readonly onClose: () => void,
-    /** 'popup': fills the extension popup (used where content scripts can't run). */
-    private readonly variant: 'page' | 'popup' = 'page',
+    /**
+     * 'popup': fills the extension popup (used where content scripts can't run).
+     * 'newtab': the new tab page; always open, Esc clears the query.
+     */
+    private readonly variant: 'page' | 'popup' | 'newtab' = 'page',
   ) {
     this.scope = scope;
-    if (variant === 'popup') this.box.classList.add('popup');
+    if (variant !== 'page') this.box.classList.add(variant);
   }
 
   private scopes(): Scope[] {
@@ -97,7 +100,7 @@ export class PaletteOverlay implements Overlay {
       hint('⇧↵', this.where === 'current' ? 'new tab' : 'here'),
       hint('Tab', 'scope'),
       ...(this.commands.length ? [hint('>', 'commands')] : []),
-      hint('Esc', 'close'),
+      hint('Esc', this.variant === 'newtab' ? 'clear' : 'close'),
     );
     this.box.append(head, this.list, foot);
     this.list.addEventListener('mousedown', (e) => {
@@ -270,10 +273,11 @@ export class PaletteOverlay implements Overlay {
     const it = this.items[this.sel];
     if (!it) return;
     const where: OpenWhere = alt ? (this.where === 'current' ? 'newtab' : 'current') : this.where;
-    this.close();
+    if (this.variant !== 'newtab') this.close();
     switch (it.kind) {
       case 'tab':
-        send({ type: 'activate', tabId: it.data!.tabId!, windowId: it.data!.windowId });
+        // From the new tab page, switching away leaves an empty tab behind: close it.
+        send({ type: 'activate', tabId: it.data!.tabId!, windowId: it.data!.windowId, closeSender: this.variant === 'newtab' });
         break;
       case 'command':
         void it.binding!.cmd.run(1);
@@ -289,7 +293,10 @@ export class PaletteOverlay implements Overlay {
   handleKey(e: KeyboardEvent, key: string): KeyResult {
     switch (key) {
       case '<Esc>':
-        this.close();
+        if (this.variant === 'newtab') {
+          this.input.value = '';
+          this.onInput();
+        } else this.close();
         return 'consume';
       case '<CR>':
       case '<S-CR>':

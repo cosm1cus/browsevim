@@ -14,17 +14,21 @@ import {
 } from '../core/dom';
 import { toAltKey } from '../core/keys';
 import { makeLabels } from '../core/labels';
+import { TextIndex, type Pos } from '../core/textnav';
 import { send } from '../core/messages';
+import { childFrames, fromChild, ownFrameId, toBox, toFrame, type Box } from './frames';
 import { bringToFront, el, refreshTheme, uiRoot } from './host';
 import type { KeyResult, Overlay } from './overlay';
 import { flashRect, setStatus, statusParts, toast } from './status';
 
-export type HintAction = 'open' | 'newtab' | 'copy';
+export type HintAction = 'open' | 'newtab' | 'copy' | 'caret' | 'multi';
 
 const ACTION_LABEL: Record<HintAction, string> = {
   open: 'OPEN',
   newtab: 'NEW TAB',
   copy: 'COPY LINK',
+  caret: 'VISUAL',
+  multi: 'MULTI',
 };
 
 
@@ -42,12 +46,21 @@ const POINTER_TAGS = new Set(['div', 'span', 'li', 'img', 'svg', 'i', 'p', 'td',
   'article', 'section', 'figure', 'picture', 'header', 'footer', 'nav', 'em', 'strong', 'b', 'small', 'code', 'dt', 'dd']);
 
 interface Target {
-  el: Element;
+  /** Local targets: the element. Targets inside an iframe have frame + index instead. */
+  el?: Element;
+  frame?: number;
+  index?: number;
+  /** The <iframe> (in this document) the target is inside. */
+  frameEl?: HTMLElement;
   rect: DOMRect;
   text: string;
   label: string;
   priority: number;
   pill?: HTMLElement;
+  /** caret hints: where the cursor goes. */
+  pos?: Pos;
+  /** multi hints: already opened. */
+  done?: boolean;
 }
 
 // ---------- collection ----------
@@ -134,15 +147,57 @@ function collect(): Target[] {
   const near = (a: DOMRect, b: DOMRect) =>
     Math.abs(a.left - b.left) <= 4 && Math.abs(a.top - b.top) <= 4 && Math.abs(a.width - b.width) <= 8 && Math.abs(a.height - b.height) <= 8;
   for (const t of found) {
-    let n: Node | null = composedParent(t.el);
+    let n: Node | null = composedParent(t.el!);
     for (let depth = 0; n && depth < 6; depth++, n = composedParent(n)) {
       const outer = n instanceof Element ? byEl.get(n) : undefined;
       if (outer && near(outer.rect, t.rect)) dropped.add(outer);
     }
   }
   const targets = found.filter((t) => !dropped.has(t));
-  for (const t of targets) t.text = textOf(t.el).toLowerCase();
+  for (const t of targets) t.text = textOf(t.el!).toLowerCase();
   return targets;
+}
+
+/** caret hints: one per visible block of text, placed on its first visible character. */
+function collectTextBlocks(): Target[] {
+  const { w, h } = viewport();
+  const index = new TextIndex();
+  const seen = new Set<Element>();
+  const out: Target[] = [];
+  const walker = document.createTreeWalker(index.root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (index.accepts(n) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  const r = document.createRange();
+  for (let n = walker.nextNode() as Text | null; n && out.length < 400; n = walker.nextNode() as Text | null) {
+    const box = n.parentElement!.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > h || box.right < 0 || box.left > w) continue;
+    const block = index.blockOf(n);
+    if (seen.has(block)) continue;
+    // First visible character of this node (a long paragraph may start above the viewport).
+    let pos: Pos | null = null;
+    let rect: DOMRect | null = null;
+    for (let i = n.data.search(/\S/); i >= 0 && i < n.length; i++) {
+      if (/\s/.test(n.data[i]!)) continue;
+      r.setStart(n, i);
+      r.setEnd(n, i + 1);
+      const cr = r.getClientRects()[0];
+      if (!cr || cr.bottom < 0) {
+        if (cr && cr.bottom < -h) i += 40; // skip ahead through long off-screen text
+        continue;
+      }
+      if (cr.top > h) break;
+      pos = { node: n, offset: i };
+      rect = cr;
+      break;
+    }
+    if (!pos || !rect || rect.left < 0 || rect.left > w) continue;
+    const hit = deepElementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    if (!hit || !(composedContains(block, hit) || composedContains(hit, n))) continue;
+    seen.add(block);
+    const text = (block instanceof HTMLElement ? block.innerText : block.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    out.push({ el: block, rect, text: text.toLowerCase(), label: '', priority: Math.abs(rect.left - w * 0.3) * 0.3 + Math.abs(rect.top - h * 0.42), pos });
+  }
+  return out;
 }
 
 // ---------- activation ----------
@@ -192,6 +247,105 @@ export function activateElement(e: Element, opts: { newTab?: boolean } = {}): vo
   e.dispatchEvent(new MouseEvent('click', init));
 }
 
+/** What an action did, for the frame that shows the hints. */
+interface ActionResult {
+  /** multi: a link was opened in the background. */
+  opened?: boolean;
+  /** copy: the text to put on the clipboard (copied by the frame that has focus). */
+  copy?: string;
+}
+
+function performAction(action: HintAction, target: Element): ActionResult {
+  switch (action) {
+    case 'open':
+      activateElement(target);
+      return {};
+    case 'newtab': {
+      const href = linkOf(target);
+      if (href) send({ type: 'open', url: href, where: 'background' });
+      else activateElement(target, { newTab: true });
+      return {};
+    }
+    case 'copy':
+      return { copy: linkOf(target) ?? textOf(target) };
+    case 'multi': {
+      const href = linkOf(target);
+      if (href) {
+        send({ type: 'open', url: href, where: 'background' });
+        return { opened: true };
+      }
+      activateElement(target);
+      return { opened: false };
+    }
+    default:
+      return {};
+  }
+}
+
+// ---------- iframes ----------
+
+interface RemoteTarget {
+  frame: number;
+  index: number;
+  box: Box;
+  text: string;
+}
+
+/** Targets found in this frame for a parent frame's hints, by index. */
+let frameTargets: Element[] = [];
+
+/** Targets inside the visible child frames (and theirs), in this frame's viewport. */
+async function collectFromFrames(action: HintAction): Promise<(RemoteTarget & { frameEl: HTMLElement })[]> {
+  const frames = await childFrames();
+  const lists = await Promise.all(
+    frames.map(async (f) => {
+      const list = (await toFrame<RemoteTarget[]>(f.frameId, { type: 'hints:collect', action })) ?? [];
+      const out: (RemoteTarget & { frameEl: HTMLElement })[] = [];
+      for (const t of list) {
+        const r = fromChild(t.box, f);
+        if (r) out.push({ ...t, box: toBox(r), frameEl: f.el });
+      }
+      return out;
+    }),
+  );
+  return lists.flat();
+}
+
+/** A parent frame asks what can be clicked here. */
+export async function collectForParent(action: HintAction): Promise<RemoteTarget[]> {
+  const local = collect();
+  frameTargets = local.map((t) => t.el!);
+  const me = await ownFrameId();
+  const out: RemoteTarget[] = local.map((t, i) => ({ frame: me, index: i, box: toBox(t.rect), text: t.text }));
+  for (const t of await collectFromFrames(action)) out.push({ frame: t.frame, index: t.index, box: t.box, text: t.text });
+  return out;
+}
+
+/** A parent frame picked one of our targets. */
+export function activateForParent(index: number, action: HintAction): ActionResult {
+  const target = frameTargets[index];
+  if (!target?.isConnected) return {};
+  // Focus moves into this frame only through its <iframe>, which the parent focused.
+  window.focus();
+  return performAction(action, target);
+}
+
+/** Local targets plus those inside iframes, with priorities for this viewport. */
+async function collectAll(action: HintAction): Promise<Target[]> {
+  const targets = collect();
+  const { w, h } = viewport();
+  for (const t of await collectFromFrames(action)) {
+    const rect = new DOMRect(t.box.x, t.box.y, t.box.w, t.box.h);
+    const cx = rect.left + Math.min(rect.width, 200) / 2;
+    const cy = rect.top + rect.height / 2;
+    targets.push({
+      frame: t.frame, index: t.index, frameEl: t.frameEl, rect, text: t.text, label: '',
+      priority: Math.abs(cx - w * 0.45) * 0.55 + Math.abs(cy - h * 0.42),
+    });
+  }
+  return targets;
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -221,18 +375,25 @@ export class HintsOverlay implements Overlay {
   private sel = 0;
   private closed = false;
   private readonly onScroll = () => this.close();
+  private opened = 0;
+  /** Targets are still being collected (iframes answer asynchronously). */
+  private loading = true;
 
   constructor(
     private readonly action: HintAction,
     private readonly alphabet: string,
     private readonly onClose: () => void,
+    /** caret hints: receives the chosen text position. */
+    private readonly onPick?: (pos: Pos) => void,
   ) {}
 
-  /** Returns false (and shows a toast) when there is nothing to hint. */
-  open(): boolean {
-    this.targets = collect();
+  /** Resolves to false (and shows a toast) when there is nothing to hint. */
+  async open(): Promise<boolean> {
+    this.targets = this.action === 'caret' ? collectTextBlocks() : await collectAll(this.action);
+    this.loading = false;
+    if (this.closed) return false;
     if (!this.targets.length) {
-      toast('Nothing clickable in view');
+      toast(this.action === 'caret' ? 'No text in view' : 'Nothing clickable in view');
       return false;
     }
     const labels = makeLabels(this.targets.length, this.alphabet);
@@ -258,7 +419,15 @@ export class HintsOverlay implements Overlay {
       const pill = el('span', 'hint');
       const width = 10 + 7.4 * Math.max(t.label.length, 1);
       let left = Math.max(0, Math.min(w - width, t.rect.left - 3));
-      const top = Math.max(0, Math.min(h - 17, t.rect.top - 3));
+      let top = Math.max(0, Math.min(h - 17, t.rect.top - 3));
+      if (this.action === 'caret') {
+        // Keep the character the cursor will land on readable: label to its left, or above it.
+        const mid = t.rect.top + (t.rect.height - 16) / 2;
+        if (t.rect.left - width - 3 >= 0) {
+          left = t.rect.left - width - 3;
+          top = Math.max(0, Math.min(h - 17, mid));
+        } else top = Math.max(0, t.rect.top - 17);
+      }
       for (let guard = 0; guard < 4; guard++) {
         const hit = placed.find((p) => left < p.r && left + width > p.l && top < p.b && top + 16 > p.t);
         if (!hit) break;
@@ -276,6 +445,7 @@ export class HintsOverlay implements Overlay {
     const pill = t.pill!;
     pill.hidden = false;
     pill.classList.toggle('sel', selected);
+    pill.classList.toggle('done', !!t.done);
     pill.replaceChildren();
     if (typedLen) pill.append(el('span', 'typed', label.slice(0, typedLen)));
     pill.append(label.slice(typedLen));
@@ -302,7 +472,11 @@ export class HintsOverlay implements Overlay {
         } else t.pill!.hidden = true;
       }
       this.showRing(visible.length === 1 ? visible[0] : undefined);
-      setStatus(statusParts(ACTION_LABEL[this.action], el('span', 'muted', 'type a label · / or Shift to search text')));
+      const hint =
+        this.action === 'caret' ? 'pick where the cursor goes · / or Shift to search text'
+        : this.action === 'multi' ? `${this.opened ? `${this.opened} opened · ` : ''}links open in background tabs · Esc when done`
+        : 'type a label · / or Shift to search text';
+      setStatus(statusParts(ACTION_LABEL[this.action], el('span', 'muted', hint)));
       return;
     }
 
@@ -332,6 +506,7 @@ export class HintsOverlay implements Overlay {
   }
 
   handleKey(e: KeyboardEvent, key: string): KeyResult {
+    if (this.loading && key !== '<Esc>') return 'consume';
     switch (key) {
       case '<Esc>':
         this.close();
@@ -408,24 +583,60 @@ export class HintsOverlay implements Overlay {
   }
 
   private activate(t: Target): void {
+    if (this.action === 'multi') {
+      this.activateMany(t);
+      return;
+    }
     this.close();
+    if (this.action === 'caret') {
+      if (t.pos) this.onPick?.(t.pos);
+      return;
+    }
     flashRect(t.rect);
-    const target = t.el;
-    switch (this.action) {
-      case 'open':
-        activateElement(target);
-        break;
-      case 'newtab': {
-        const href = linkOf(target);
-        if (href) send({ type: 'open', url: href, where: 'background' });
-        else activateElement(target, { newTab: true });
-        break;
-      }
-      case 'copy': {
-        const text = linkOf(target) ?? textOf(target);
+    void this.perform(t).then((res) => {
+      const text = res.copy;
+      if (text !== undefined) {
         copyText(text).then((ok) => toast(ok ? `Copied ${text.length > 60 ? text.slice(0, 57) + '…' : text}` : 'Copy failed'));
-        break;
       }
+    });
+  }
+
+  private async perform(t: Target): Promise<ActionResult> {
+    if (t.el) return performAction(this.action, t.el);
+    // Inside an iframe: give the frame focus (so a field can be focused there), then ask it.
+    if (this.action === 'open') t.frameEl?.focus({ preventScroll: true });
+    return (await toFrame<ActionResult>(t.frame!, { type: 'hints:activate', index: t.index!, action: this.action })) ?? {};
+  }
+
+  /** multi: links open in background tabs and the hints stay; anything else is clicked and re-hinted. */
+  private activateMany(t: Target): void {
+    flashRect(t.rect);
+    this.typed = '';
+    this.textMode = false;
+    void this.perform(t).then((res) => {
+      if (this.closed) return;
+      if (res.opened) {
+        t.done = true;
+        this.opened++;
+        this.update();
+        return;
+      }
+      // The page may change after a click (menus, checkboxes): label it again.
+      window.setTimeout(() => void this.relabel(), 120);
+    });
+  }
+
+  private async relabel(): Promise<void> {
+    {
+      if (this.closed) return;
+      const next = await collectAll(this.action);
+      if (this.closed) return;
+      this.layer.replaceChildren();
+      this.targets = next;
+      const labels = makeLabels(this.targets.length, this.alphabet);
+      [...this.targets].sort((a, b) => a.priority - b.priority).forEach((x, i) => (x.label = labels[i]!));
+      this.place();
+      this.update();
     }
   }
 

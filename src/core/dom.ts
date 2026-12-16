@@ -1,10 +1,11 @@
 // DOM helpers that see through shadow roots (including closed ones, which extensions can open).
 
-type ShadowCapable = Element & { openOrClosedShadowRoot?: () => ShadowRoot | null };
+// Firefox: a property of Element in content scripts (not a method).
+type ShadowCapable = Element & { openOrClosedShadowRoot?: ShadowRoot | null | (() => ShadowRoot | null) };
 
 export function shadowRootOf(el: Element): ShadowRoot | null {
   if (el.shadowRoot) return el.shadowRoot;
-  // Chromium exposes closed roots to extensions via chrome.dom, Firefox via a method on Element.
+  // Chromium exposes closed roots to extensions via chrome.dom, Firefox via a property on Element.
   const c = (globalThis as any).chrome;
   if (c?.dom?.openOrClosedShadowRoot) {
     try {
@@ -13,15 +14,12 @@ export function shadowRootOf(el: Element): ShadowRoot | null {
       return null;
     }
   }
-  const fn = (el as ShadowCapable).openOrClosedShadowRoot;
-  if (typeof fn === 'function') {
-    try {
-      return fn.call(el) ?? null;
-    } catch {
-      return null;
-    }
+  try {
+    const v = (el as ShadowCapable).openOrClosedShadowRoot;
+    return (typeof v === 'function' ? v.call(el) : v) ?? null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 export function composedParent(node: Node): Node | null {
@@ -86,6 +84,68 @@ export function* walkElements(root: Document | ShadowRoot | Element): Generator<
     if (sr) yield* walkElements(sr);
     node = walker.nextNode();
   }
+}
+
+/**
+ * Text nodes in the order they're rendered: shadow trees (open and closed) instead of a host's
+ * light children, and slotted nodes where their slot is. `skip` prunes whole subtrees.
+ */
+export function flatTextNodes(root: Node, skip: (el: Element) => boolean, parents?: Map<Node, Element>): Text[] {
+  const out: Text[] = [];
+  const stack: Node[] = [root];
+  while (stack.length) {
+    const n = stack.pop()!;
+    if (n.nodeType === Node.TEXT_NODE) {
+      out.push(n as Text);
+      continue;
+    }
+    let kids: ArrayLike<Node>;
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      const el = n as Element;
+      if (skip(el)) continue;
+      kids = el.childNodes;
+      if (el.localName === 'slot' && el.getRootNode() instanceof ShadowRoot) {
+        const assigned = (el as HTMLSlotElement).assignedNodes();
+        if (assigned.length) kids = assigned;
+      } else {
+        const sr = shadowRootOf(el);
+        if (sr) kids = sr.childNodes;
+      }
+    } else if (n.nodeType === Node.DOCUMENT_NODE || n.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+      kids = n.childNodes;
+    } else continue;
+    for (let i = kids.length - 1; i >= 0; i--) {
+      // Rendering parent: the slot for slotted nodes (assignedSlot is null in closed roots).
+      if (parents && n.nodeType === Node.ELEMENT_NODE) parents.set(kids[i]!, n as Element);
+      else if (parents && n instanceof ShadowRoot) parents.set(kids[i]!, n.host);
+      stack.push(kids[i]!);
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether an element is rendered. Elements without a box of their own (display: contents,
+ * which slots are) report false from checkVisibility, so they defer to their parent.
+ */
+export function isRendered(el: Element, parentOf: (n: Node) => Element | null = flatParent): boolean {
+  let e: Element | null = el;
+  for (let i = 0; e && i < 8; i++) {
+    if (typeof e.checkVisibility !== 'function') return true;
+    if (e.checkVisibility({ visibilityProperty: true } as CheckVisibilityOptions)) return true;
+    if (getComputedStyle(e).display !== 'contents') return false;
+    e = parentOf(e);
+  }
+  return false;
+}
+
+/** The element a node is rendered inside: its slot, its parent, or its shadow host. */
+export function flatParent(n: Node): Element | null {
+  const slot = (n as Element | Text).assignedSlot;
+  if (slot) return slot;
+  const p = n.parentNode;
+  if (p instanceof ShadowRoot) return p.host;
+  return p instanceof Element ? p : null;
 }
 
 export function viewport() {

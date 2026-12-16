@@ -2,15 +2,18 @@
 
 Modern, lightweight vim motions for Chromium and Firefox.
 
-- **Hints with search.** Press `f`, then type a label, or press `/` (or start with Shift) and type part of the element's text. Hints also cover cursor-pointer `div`s and open and closed shadow DOM.
+- **Hints with search.** Press `f`, then type a label, or press `/` (or start with Shift) and type part of the element's text. Hints also cover cursor-pointer `div`s, open and closed shadow DOM, and iframes (cross-origin and nested ones too). `<Space>f` opens several links in background tabs without leaving hint mode.
 - **Which-key.** After a prefix (`g`, `y`, `Space`) a panel shows what can follow. `?` shows every key.
-- **Vim search.** `/` highlights matches as you type, Enter keeps them, `n`/`N` jump between them and Esc clears them. It's smartcase and never inserts `<mark>` elements (it uses the CSS Custom Highlight API).
-- **One palette.** Tabs, bookmarks, history, URLs, web search and commands (`o`, `O`, `t`, `b`, `:`).
+- **Vim search.** `/` highlights matches as you type, Enter keeps them, `n`/`N` jump between them and Esc clears them. It's smartcase, searches inside shadow DOM and iframes in page order, and never inserts `<mark>` elements (it uses the CSS Custom Highlight API).
+- **Visual mode.** `v` selects text with vim motions. It starts from your mouse selection, from the last `/` match, or from a hint on any paragraph. Then use `w e b`, `j k`, `0 $`, `{ }`, `iw`, `ip`, `n`/`N` and `o`, `y` to copy or `s` to search the web. `V` selects whole lines. Words work the same on every OS and in any script (Cyrillic included).
+- **One palette.** Tabs, bookmarks, history, URLs, web search and commands (`o`, `O`, `t`, `b`, `:`). It's also the new tab page (it can be turned off).
+- **Marks.** `ma` remembers the scroll position on this page, `` `a `` goes back to it; capital letters (`mA`) work across pages and tabs. ``` `` ``` returns to where you were before the last jump (`gg`, `G`, search, marks). On a Ukrainian layout `'` works as well as `` ` ``.
+- **`^` that remembers.** The last-used tab order survives the browser putting the extension's background to sleep.
 - **Scrolling that finds the right container.** Works in Gmail-, Slack- and Notion-style inner scroll areas, with smooth easing.
 - **Layout-independent.** Motions work with a Ukrainian (or any non-Latin) layout active.
 - **Gets out of the way.** Gmail and GitHub keep their own shortcuts. Docs, Figma and Excalidraw are left alone. Esc leaves a text field but not a code editor's vim mode.
 - **Settings that sync.** Remap keys in a vimrc-like text box, turn browsevim off or pass keys to particular sites, pick the search engine, hint letters, scroll step and panel theme. Changes apply to open tabs at once and sync through your browser account.
-- **Small.** About 50 KB content script, no framework, no `unload` listeners (bfcache stays intact). The UI lives in a closed shadow root in the top layer.
+- **Small.** About 90 KB content script, no framework, no `unload` listeners (bfcache stays intact). The UI lives in a closed shadow root in the top layer.
 
 ## Develop
 
@@ -23,9 +26,13 @@ npm run build:firefox  # .output/firefox-mv2
 npm run compile        # type-check
 npm test               # unit tests (vitest)
 npm run test:e2e       # build, then drive the extension in Chromium (Playwright)
+npm run test:firefox   # build for Firefox, then drive it in Firefox (Playwright)
 ```
 
-`test:e2e` uses Playwright's Chromium (`npx playwright-core install chromium` once). It loads `.output/chrome-mv3` into a fresh profile, runs ~35 checks against `tests/e2e/playground.html` and leaves screenshots in `tests/e2e/shots/`. Add `--headed` (`node tests/e2e/run.mjs --headed`) to watch it.
+The e2e runs use Playwright's own browsers (`npx playwright-core install chromium firefox` once).
+
+- `test:e2e` loads `.output/chrome-mv3` into a fresh profile, runs ~65 checks against `tests/e2e/playground.html` and a page with nested cross-origin iframes, and leaves screenshots in `tests/e2e/shots/`. Add `--headed` (`node tests/e2e/run.mjs --headed`) to watch it.
+- `test:firefox` installs `.output/firefox-mv2` as a temporary add-on through Firefox's remote debugging protocol (as `web-ext` does) and runs the main checks there. Playwright can't open `moz-extension://` pages, so the settings and new tab pages are checked through the background page.
 
 To load a build by hand, use `chrome://extensions` → Developer mode → *Load unpacked* → `.output/chrome-mv3`. In Firefox, use `about:debugging` → *Load Temporary Add-on* → `.output/firefox-mv2/manifest.json`.
 
@@ -33,13 +40,39 @@ To load a build by hand, use `chrome://extensions` → Developer mode → *Load 
 
 ```
 src/entrypoints/  background.ts (tabs, history, palette data) · content.ts (mode + key routing)
-src/core/         keys, keymap/dispatcher, commands, scroll, dom helpers, fuzzy, site rules
-src/ui/           shadow-root host, styles, hints, find, palette, which-key/help, status/toast
+src/core/         keys, keymap/dispatcher, commands, scroll, dom helpers, text motions, fuzzy, site rules
+src/ui/           shadow-root host, styles, hints, find, visual mode, marks, frames, palette, which-key/help, status/toast
 src/entrypoints/popup/  the palette as a toolbar popup (Ctrl+Shift+Space)
+src/entrypoints/newtab/  the new tab page
 src/entrypoints/options/  the settings page
-tests/unit/       vitest: keys, dispatcher, labels, fuzzy, settings parsers
-tests/e2e/        Playwright run against the built extension
+tests/unit/       vitest: keys, dispatcher, labels, fuzzy, settings parsers, text motions
+tests/e2e/        Playwright runs against the built extension (Chromium and Firefox)
 ```
+
+## Visual mode
+
+| Key | In caret / visual mode |
+| --- | --- |
+| `h` `l` `j` `k` | character / line (j and k keep the column) |
+| `w` `e` `b` (`W` `E` `B`) | word start / end / back (blank-separated words) |
+| `0` `^` `$` | start of line, first word, end of line |
+| `{` `}` `gg` `G` | paragraph back / forward, start / end of page |
+| `n` `N` `/` | jump to search matches; `/` searches and moves there |
+| `v` `V` | caret ↔ visual, visual ↔ whole lines |
+| `iw` `aw` `ip` | select word, word and blank, paragraph |
+| `o` | jump to the other end of the selection |
+| `y` / `s` | copy and exit / search the web in a new tab |
+| `Esc` | visual → caret → normal mode; a mouse click also exits |
+
+The selection is the browser's own, so `Ctrl+C` and the page's own selection features work too.
+
+## Iframes
+
+Hints and search cover the whole page, iframes included. The top frame shows them, and each iframe reports what's inside it. Frames talk only through the extension's background, addressed by frame id, so the page can't read or fake those messages. If you press `f` or `/` while an iframe has focus, the top frame takes the keyboard. Scrolling and visual mode stay in the frame you're in.
+
+## New tab page
+
+The new tab page is the palette with a clock: start typing to search tabs, bookmarks and history, or type a URL. Browsers put the cursor in the address bar on a new tab. With *Start typing right away* on (the default), browsevim reopens the page so the cursor lands in the palette instead; the address bar then shows the page's own address. Turn *New tab page* off in the settings to get the browser's own page back. In Firefox, also pick it again in Settings → Home → New tabs.
 
 ## Settings
 

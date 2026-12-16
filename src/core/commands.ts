@@ -2,6 +2,7 @@ import type { HintAction } from '../ui/hints';
 import { activateElement, copyText } from '../ui/hints';
 import type { Scope } from '../ui/palette';
 import { findNext } from '../ui/find';
+import { rememberSpot } from '../ui/marks';
 import { flashRect, toast } from '../ui/status';
 import { isEditable, visibleRect, walkElements } from './dom';
 import { COMMANDS, DEFAULT_MAPPINGS, PREFIX_LABELS } from './commandList';
@@ -14,6 +15,8 @@ export interface AppApi {
   hints(action: HintAction): void;
   palette(scope: Scope, where: OpenWhere): void;
   find(): void;
+  visual(line: boolean): void;
+  marks(mode: 'set' | 'jump'): void;
   help(): void;
   passMode(): void;
 }
@@ -85,17 +88,23 @@ function runners(app: AppApi, settings: Settings): Record<string, Runner> {
     'scroll.halfUp': (n) => scrollBy(0, (-pageHeight() / 2) * n),
     'scroll.pageDown': (n) => scrollBy(0, pageHeight() * 0.9 * n),
     'scroll.pageUp': (n) => scrollBy(0, -pageHeight() * 0.9 * n),
-    'scroll.top': () => scrollTo({ y: 0 }),
-    'scroll.bottom': () => scrollTo({ y: Infinity }),
+    'scroll.top': () => (rememberSpot(), scrollTo({ y: 0 })),
+    'scroll.bottom': () => (rememberSpot(), scrollTo({ y: Infinity })),
 
     'hints.open': () => app.hints('open'),
     'hints.newtab': () => app.hints('newtab'),
     'hints.copy': () => app.hints('copy'),
+    'hints.multi': () => app.hints('multi'),
     'page.focusInput': (n) => focusFirstInput(n),
 
     'find.start': () => app.find(),
-    'find.next': (n) => findNext(n),
-    'find.prev': (n) => findNext(-n),
+    'find.next': (n) => (rememberSpot(), findNext(n)),
+    'find.prev': (n) => (rememberSpot(), findNext(-n)),
+    'mark.set': () => app.marks('set'),
+    'mark.jump': () => app.marks('jump'),
+
+    'visual.start': () => app.visual(false),
+    'visual.line': () => app.visual(true),
 
     'page.back': (n) => history.go(-n),
     'page.forward': (n) => history.go(n),

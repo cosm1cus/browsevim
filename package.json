@@ -15,9 +15,11 @@
     "postinstall": "wxt prepare",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "wxt build && node tests/e2e/run.mjs"
+    "test:e2e": "wxt build && node tests/e2e/run.mjs",
+    "test:firefox": "wxt build -b firefox && node tests/e2e/firefox.mjs"
   },
   "devDependencies": {
+    "happy-dom": "^21.0.4",
     "playwright-core": "1.57",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
