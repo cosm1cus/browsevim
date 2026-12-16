@@ -206,7 +206,9 @@ const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
 function linkOf(e: Element): string | null {
   const a = e.closest('a[href]') as HTMLAnchorElement | null;
-  return a?.href ?? null;
+  // javascript: links are buttons in disguise: they can't open in a tab, so they get clicked.
+  if (!a || a.protocol === 'javascript:') return null;
+  return a.href;
 }
 
 export function activateElement(e: Element, opts: { newTab?: boolean } = {}): void {
