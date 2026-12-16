@@ -76,30 +76,48 @@ npm run build:firefox  # Firefox  → .output/firefox-mv2
 
 Press `?` on any page to see them all. Every key can be remapped in the settings.
 
-| Keys | Action | | Keys | Action |
-| --- | --- | --- | --- | --- |
-| **Scroll** | | | **Tabs** | |
-| `j` `k` | down / up | | `J` `K` | previous / next tab |
-| `h` `l` | left / right | | `g0` `g$` | first / last tab |
-| `d` `u` | half page down / up | | `^` | last used tab |
-| `gg` `G` | top / bottom | | `x` `X` | close / reopen closed tab |
-| **Hints** | | | `Space d` `Space p` | duplicate / pin tab |
-| `f` | click or open an element | | **Open** | |
-| `F` | open link in a background tab | | `o` `O` | open URL, bookmark, history (`O`: new tab) |
-| `Space f` | open several links | | `t` | new tab |
-| `yf` | copy a link | | `b` | switch tab |
-| `gi` | focus a text field | | `:` | command palette |
-| **Search** | | | `Space h` `Space b` | search history / bookmarks |
-| `/` | search the page | | **Copy** | |
-| `n` `N` | next / previous match | | `yy` | page URL |
-| **Visual** | | | `ym` | Markdown link `[title](url)` |
-| `v` `V` | select text / whole lines | | `yt` | page title |
-| **Page** | | | **Modes** | |
-| `H` `L` | back / forward | | `i` | pass keys to the page (`Esc` exits) |
-| `r` | reload | | `?` | show all keys |
-| `gu` `gU` | up the URL path / site root | | | |
-| `]]` `[[` | next / previous page | | | |
-| `m`*x* `` ` ``*x* | set / go to mark *x* | | | |
+<table>
+  <tr><th colspan="2" align="left">Scroll</th></tr>
+  <tr><td nowrap><kbd>j</kbd> &nbsp;/&nbsp; <kbd>k</kbd></td><td>down / up</td></tr>
+  <tr><td nowrap><kbd>h</kbd> &nbsp;/&nbsp; <kbd>l</kbd></td><td>left / right</td></tr>
+  <tr><td nowrap><kbd>d</kbd> &nbsp;/&nbsp; <kbd>u</kbd></td><td>half page down / up</td></tr>
+  <tr><td nowrap><kbd>g</kbd><kbd>g</kbd> &nbsp;/&nbsp; <kbd>G</kbd></td><td>top / bottom</td></tr>
+  <tr><th colspan="2" align="left">Hints</th></tr>
+  <tr><td nowrap><kbd>f</kbd></td><td>click or open an element</td></tr>
+  <tr><td nowrap><kbd>F</kbd></td><td>open a link in a background tab</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>f</kbd></td><td>open several links</td></tr>
+  <tr><td nowrap><kbd>y</kbd><kbd>f</kbd></td><td>copy a link</td></tr>
+  <tr><td nowrap><kbd>g</kbd><kbd>i</kbd></td><td>focus a text field</td></tr>
+  <tr><th colspan="2" align="left">Search and select</th></tr>
+  <tr><td nowrap><kbd>/</kbd></td><td>search the page</td></tr>
+  <tr><td nowrap><kbd>n</kbd> &nbsp;/&nbsp; <kbd>N</kbd></td><td>next / previous match</td></tr>
+  <tr><td nowrap><kbd>v</kbd> &nbsp;/&nbsp; <kbd>V</kbd></td><td>select text / whole lines</td></tr>
+  <tr><th colspan="2" align="left">Page</th></tr>
+  <tr><td nowrap><kbd>H</kbd> &nbsp;/&nbsp; <kbd>L</kbd></td><td>back / forward</td></tr>
+  <tr><td nowrap><kbd>r</kbd></td><td>reload</td></tr>
+  <tr><td nowrap><kbd>g</kbd><kbd>u</kbd> &nbsp;/&nbsp; <kbd>g</kbd><kbd>U</kbd></td><td>up the URL path / site root</td></tr>
+  <tr><td nowrap><kbd>]</kbd><kbd>]</kbd> &nbsp;/&nbsp; <kbd>[</kbd><kbd>[</kbd></td><td>next / previous page</td></tr>
+  <tr><td nowrap><kbd>m</kbd>&nbsp;<i>x</i> &nbsp;/&nbsp; <kbd>`</kbd>&nbsp;<i>x</i></td><td>set / go to mark <i>x</i></td></tr>
+  <tr><th colspan="2" align="left">Tabs</th></tr>
+  <tr><td nowrap><kbd>K</kbd> &nbsp;/&nbsp; <kbd>J</kbd></td><td>next / previous tab</td></tr>
+  <tr><td nowrap><kbd>g</kbd><kbd>0</kbd> &nbsp;/&nbsp; <kbd>g</kbd><kbd>$</kbd></td><td>first / last tab</td></tr>
+  <tr><td nowrap><kbd>^</kbd></td><td>last used tab</td></tr>
+  <tr><td nowrap><kbd>x</kbd> &nbsp;/&nbsp; <kbd>X</kbd></td><td>close / reopen closed tab</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>d</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>p</kbd></td><td>duplicate / pin tab</td></tr>
+  <tr><th colspan="2" align="left">Open</th></tr>
+  <tr><td nowrap><kbd>o</kbd> &nbsp;/&nbsp; <kbd>O</kbd></td><td>open a URL, bookmark or history entry (<kbd>O</kbd>: in a new tab)</td></tr>
+  <tr><td nowrap><kbd>t</kbd></td><td>new tab</td></tr>
+  <tr><td nowrap><kbd>b</kbd></td><td>switch tab</td></tr>
+  <tr><td nowrap><kbd>:</kbd></td><td>command palette</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>h</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>b</kbd></td><td>search history / bookmarks</td></tr>
+  <tr><th colspan="2" align="left">Copy</th></tr>
+  <tr><td nowrap><kbd>y</kbd><kbd>y</kbd></td><td>page URL</td></tr>
+  <tr><td nowrap><kbd>y</kbd><kbd>m</kbd></td><td>Markdown link <code>[title](url)</code></td></tr>
+  <tr><td nowrap><kbd>y</kbd><kbd>t</kbd></td><td>page title</td></tr>
+  <tr><th colspan="2" align="left">Modes</th></tr>
+  <tr><td nowrap><kbd>i</kbd></td><td>pass keys to the page (<kbd>Esc</kbd> exits)</td></tr>
+  <tr><td nowrap><kbd>?</kbd></td><td>show all keys</td></tr>
+</table>
 
 ## Visual mode
 
