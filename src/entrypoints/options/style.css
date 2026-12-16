@@ -65,6 +65,8 @@ code { font: 12.5px var(--mono); background: var(--input); padding: 1px 5px; bor
 .toc { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
 .toc a { color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: 13.5px; }
 .toc a:hover, .toc a.active { color: var(--fg); background: var(--card); }
+.toc-foot { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.toc a.support { color: #8b5cf6; }
 @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .toc { display: none; } }
 
 main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }

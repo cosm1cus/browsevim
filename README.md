@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/Chrome%20%2F%20Edge%20%2F%20Brave-116%2B-27272a?logo=googlechrome&logoColor=white" alt="Chromium 116+">
   <img src="https://img.shields.io/badge/Firefox-140%2B-27272a?logo=firefoxbrowser&logoColor=white" alt="Firefox 140+">
   <img src="https://img.shields.io/badge/content%20script-~90%20KB-27272a" alt="about 90 KB">
+  <a href="https://ko-fi.com/cosm1cus"><img src="https://img.shields.io/badge/Ko--fi-support-7c3aed?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
 <p align="center">
@@ -236,6 +237,10 @@ npm run zip:firefox
 ```
 
 The add-on is in `.output/firefox-mv2` and zipped as `.output/browsevim-<version>-firefox.zip`. [WXT](https://wxt.dev) bundles and minifies `src/` with Vite. The build is reproducible: the same sources give the same files, byte for byte. There's no remote code, and no runtime dependencies besides WXT's browser API wrapper.
+
+## Support
+
+browsevim is free, with no ads and no tracking, and it stays that way. If it saves you a few clicks a day, you can [buy me a coffee on Ko-fi](https://ko-fi.com/cosm1cus). Bug reports and ideas in [issues](https://github.com/cosm1cus/browsevim/issues) help just as much.
 
 ## License
 
