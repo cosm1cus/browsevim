@@ -95,9 +95,12 @@ function tabItem(t: Tab): PaletteItemData {
   };
 }
 
+/** Our own new tab page: an empty page, never worth switching or going back to. */
+const isNewTabPage = (url?: string) => !!url?.startsWith(browser.runtime.getURL('/newtab.html'));
+
 async function paletteInitial(sender: Browser.runtime.MessageSender): Promise<PaletteItemData[]> {
   await loadMru();
-  const tabs = await browser.tabs.query({});
+  const tabs = (await browser.tabs.query({})).filter((t) => !isNewTabPage(t.url));
   // The tab you're on goes last: switching to it does nothing.
   const self = sender.tab?.id ?? (await currentTab(sender))?.id;
   const rank = (id?: number) => {
@@ -106,7 +109,8 @@ async function paletteInitial(sender: Browser.runtime.MessageSender): Promise<Pa
     return i === -1 ? 1e6 : i;
   };
   tabs.sort((a, b) => rank(a.id) - rank(b.id));
-  const history = await browser.history.search({ text: '', maxResults: 60, startTime: Date.now() - 1000 * 60 * 60 * 24 * 14 });
+  const history = (await browser.history.search({ text: '', maxResults: 60, startTime: Date.now() - 1000 * 60 * 60 * 24 * 14 }))
+    .filter((h) => !isNewTabPage(h.url));
   return [
     ...tabs.map(tabItem),
     ...history.map((h) => ({ kind: 'history' as const, title: h.title || h.url || '', url: h.url ?? '', visits: h.visitCount ?? 0, lastAccessed: h.lastVisitTime ?? 0 })),
@@ -120,7 +124,7 @@ async function paletteSearch(query: string): Promise<PaletteItemData[]> {
   ]);
   return [
     ...bookmarks.filter((b) => b.url).slice(0, 40).map((b) => ({ kind: 'bookmark' as const, title: b.title || b.url!, url: b.url! })),
-    ...history.map((h) => ({ kind: 'history' as const, title: h.title || h.url || '', url: h.url ?? '', visits: h.visitCount ?? 0, lastAccessed: h.lastVisitTime ?? 0 })),
+    ...history.filter((h) => !isNewTabPage(h.url)).map((h) => ({ kind: 'history' as const, title: h.title || h.url || '', url: h.url ?? '', visits: h.visitCount ?? 0, lastAccessed: h.lastVisitTime ?? 0 })),
   ];
 }
 

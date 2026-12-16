@@ -36,6 +36,35 @@ The e2e runs use Playwright's own browsers (`npx playwright-core install chromiu
 
 To load a build by hand, use `chrome://extensions` → Developer mode → *Load unpacked* → `.output/chrome-mv3`. In Firefox, use `about:debugging` → *Load Temporary Add-on* → `.output/firefox-mv2/manifest.json`.
 
+## Publishing
+
+[store/listing.md](store/listing.md) has everything the Chrome Web Store and addons.mozilla.org ask for:
+
+- the description;
+- permission justifications;
+- privacy answers;
+- notes for reviewers.
+
+The privacy policy is [PRIVACY.md](PRIVACY.md).
+
+```sh
+npm run zip            # .output/browsevim-<version>-chrome.zip
+npm run zip:firefox    # .output/browsevim-<version>-firefox.zip + -sources.zip for AMO
+node store/make-icons.mjs    # public/icon/*.png from store/icon.svg
+node store/make-assets.mjs   # store/assets/: screenshots and promo tiles (needs npm run build first)
+```
+
+### Building from source (for add-on reviewers)
+
+Node.js 20 or newer (built with Node 24 and npm 11):
+
+```sh
+npm ci
+npm run zip:firefox
+```
+
+The add-on is in `.output/firefox-mv2` and zipped as `.output/browsevim-<version>-firefox.zip`. [WXT](https://wxt.dev) bundles and minifies `src/` with Vite. The build is reproducible: the same sources give the same files, byte for byte. There's no remote code, and no runtime dependencies besides WXT's browser API wrapper.
+
 ## Layout
 
 ```
@@ -45,6 +74,7 @@ src/ui/           shadow-root host, styles, hints, find, visual mode, marks, fra
 src/entrypoints/popup/  the palette as a toolbar popup (Ctrl+Shift+Space)
 src/entrypoints/newtab/  the new tab page
 src/entrypoints/options/  the settings page
+store/            store listing texts, icon source, screenshot and promo generators
 tests/unit/       vitest: keys, dispatcher, labels, fuzzy, settings parsers, text motions
 tests/e2e/        Playwright runs against the built extension (Chromium and Firefox)
 ```
@@ -104,3 +134,7 @@ Browsers don't let any extension run scripts on these pages, so single-key motio
 | `Ctrl+Shift+,` / `Ctrl+Shift+.` | Previous / next tab |
 
 Alt-based defaults were avoided on purpose: tiling window managers usually own Alt. You can change them at `chrome://extensions/shortcuts` (Firefox: `about:addons` → ⚙ → *Manage Extension Shortcuts*).
+
+## License
+
+[MIT](LICENSE)

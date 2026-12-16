@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}} — Lowtide</title>
+<style>
+  :root { --ink: #1c1917; --muted: #78716c; --line: #e7e5e4; --accent: #b45309; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 Georgia, "Times New Roman", serif; color: var(--ink); background: #fffdf8; }
+  header { display: flex; align-items: center; gap: 28px; padding: 18px 56px; border-bottom: 1px solid var(--line);
+    font: 15px system-ui, "Segoe UI", sans-serif; background: #fffdf8; }
+  header .brand { font: 700 22px Georgia, serif; letter-spacing: -.01em; color: var(--ink); text-decoration: none; margin-right: 12px; }
+  header nav { display: flex; gap: 22px; }
+  header a { color: #44403c; text-decoration: none; }
+  header .search { margin-left: auto; width: 230px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  header button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  main { display: grid; grid-template-columns: minmax(0, 680px) 260px; gap: 64px; padding: 44px 56px; max-width: 1180px; }
+  .kicker { font: 600 13px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  h1 { font-size: 44px; line-height: 1.12; margin: 10px 0 12px; letter-spacing: -.015em; }
+  .meta { font: 14px system-ui, sans-serif; color: var(--muted); margin-bottom: 26px; }
+  .meta a { color: inherit; }
+  p { margin: 0 0 20px; }
+  article a { color: var(--accent); }
+  h2 { font-size: 26px; margin: 34px 0 10px; }
+  aside { font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  aside h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 6px 0 12px; }
+  aside ul { list-style: none; padding: 0; margin: 0 0 30px; }
+  aside li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  aside li a { color: var(--ink); text-decoration: none; font-weight: 500; }
+  aside li span { display: block; color: var(--muted); font-size: 13px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: #fff; }
+  .card input { width: 100%; margin: 10px 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .card button { width: 100%; padding: 9px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: 600 14px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Lowtide</a>
+  <nav><a href="/recipes">Recipes</a><a href="/guides">Guides</a><a href="/notes">Kitchen notes</a><a href="/about">About</a></nav>
+  <input class="search" placeholder="Search recipes">
+  <button>Subscribe</button>
+</header>
+<main>
+  <article>
+    <div class="kicker">Guides · Bread</div>
+    <h1>{{TITLE}}</h1>
+    <div class="meta">By <a href="/about">the Lowtide kitchen</a> · 9 min read · <a href="/guides">All guides</a></div>
+    <p>A good loaf needs four things: flour, water, salt and time. The starter does the rest. This guide walks through one bake from the evening before to the first slice, with the timings we actually use at home.</p>
+    <p>Feed your starter in the morning and wait until it has doubled and smells pleasantly sour. A spoonful dropped into water should float. If it sinks, give it another hour; a sluggish starter makes a dense, flat loaf.</p>
+    <h2>Mixing the dough</h2>
+    <p>Stir 100 g of active starter into 350 g of lukewarm water, then add 500 g of bread flour and mix until no dry patches remain. Let it rest for forty minutes before adding 10 g of salt with a splash of water. This rest, the autolyse, lets the flour drink and makes the dough easier to stretch.</p>
+    <p>Over the next two hours, give the dough four sets of stretches and folds, about thirty minutes apart. Wet your hand, lift one side of the dough, fold it over, turn the bowl and repeat. You will feel it tighten and turn glossy. See <a href="/guides/folding">our folding guide</a> for pictures.</p>
+    <h2>The long rise</h2>
+    <p>Cover the bowl and leave it somewhere warm until the dough has grown by about half and shows bubbles at the sides. In a cool kitchen this can take six hours; in summer, four. Then shape, place it seam-side up in a floured basket and refrigerate overnight.</p>
+  </article>
+  <aside>
+    <h3>Related</h3>
+    <ul>
+      <li><a href="/guides/starter">Keeping a starter alive</a><span>A ten-minute daily routine</span></li>
+      <li><a href="/recipes/rye">Dark rye with caraway</a><span>Dense, sour, keeps for a week</span></li>
+      <li><a href="/recipes/focaccia">Overnight focaccia</a><span>The easiest bread we know</span></li>
+      <li><a href="/notes/ovens">Baking without a Dutch oven</a><span>Steam, stones and trays</span></li>
+    </ul>
+    <div class="card">
+      <strong>The weekly letter</strong>
+      <div style="color:#78716c;font-size:14px">One recipe every Friday. No spam.</div>
+      <input placeholder="you@example.com">
+      <button>Sign up</button>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

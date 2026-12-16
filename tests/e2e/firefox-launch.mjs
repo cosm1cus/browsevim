@@ -2,55 +2,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { firefox } from 'playwright-core';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '../..');
 const dir = path.join(root, '.output/firefox-mv2');
-
-// A minimal zip writer (stored + deflated entries) so the test needs no extra dependency.
-function zip(files) {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const crc32 = (buf) => {
-    let c = 0xffffffff;
-    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  };
-  const local = [];
-  const central = [];
-  let offset = 0;
-  for (const [name, data] of files) {
-    const nameBuf = Buffer.from(name);
-    const deflated = zlib.deflateRawSync(data);
-    const crc = crc32(data);
-    const h = Buffer.alloc(30);
-    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0, 6); h.writeUInt16LE(8, 8);
-    h.writeUInt32LE(0, 10); h.writeUInt32LE(crc, 14); h.writeUInt32LE(deflated.length, 18); h.writeUInt32LE(data.length, 22);
-    h.writeUInt16LE(nameBuf.length, 26); h.writeUInt16LE(0, 28);
-    local.push(h, nameBuf, deflated);
-    const c = Buffer.alloc(46);
-    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0, 8); c.writeUInt16LE(8, 10);
-    c.writeUInt32LE(0, 12); c.writeUInt32LE(crc, 16); c.writeUInt32LE(deflated.length, 20); c.writeUInt32LE(data.length, 24);
-    c.writeUInt16LE(nameBuf.length, 28); c.writeUInt32LE(offset, 42);
-    central.push(c, nameBuf);
-    offset += 30 + nameBuf.length + deflated.length;
-  }
-  const cd = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
-  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...local, cd, end]);
-}
-
-function walk(d, base = '') {
-  return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? walk(path.join(d, e.name), base + e.name + '/') : [[base + e.name, fs.readFileSync(path.join(d, e.name))]],
-  );
-}
 
 /** A tiny client for Firefox's remote debugging protocol (what web-ext and about:debugging use). */
 class Rdp {
@@ -118,7 +73,8 @@ async function installTemporaryAddon(port, addonPath) {
   const root = await rdp.request('root', 'getRoot');
   await rdp.request(root.addonsActor, 'installTemporaryAddon', { addonPath, openDevTools: false });
   const { addons } = await rdp.request('root', 'listAddons');
-  const addon = addons.find((a) => a.id === 'browsevim@local');
+  const id = JSON.parse(fs.readFileSync(path.join(addonPath, 'manifest.json'), 'utf8')).browser_specific_settings.gecko.id;
+  const addon = addons.find((a) => a.id === id);
   let console_ = null;
   /** Evaluates an expression in the background page; a promise is awaited. Returns JSON values. */
   const evalBackground = async (expr) => {
@@ -161,26 +117,17 @@ async function installTemporaryAddon(port, addonPath) {
 
 export async function launchFirefox({ headless = true, dir: addonDir = dir } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'bvff-'));
-  fs.mkdirSync(path.join(profile, 'extensions'));
-  fs.writeFileSync(path.join(profile, 'extensions', 'browsevim@local.xpi'), zip(walk(dir)));
-  const uuid = '6f1c2a52-0d3e-4a8e-9a43-1b1f6b0c9e11';
   const rdp = 6000 + Math.floor(Math.random() * 2000);
   const ctx = await firefox.launchPersistentContext(profile, {
     headless,
     args: ['-start-debugger-server', String(rdp)],
     viewport: { width: 1200, height: 800 },
     firefoxUserPrefs: {
-      'xpinstall.signatures.required': false,
-      'extensions.autoDisableScopes': 0,
-      'extensions.enabledScopes': 15,
-      'extensions.webextensions.uuids': JSON.stringify({ 'browsevim@local': uuid }),
-      'extensions.experiments.enabled': true,
       'devtools.debugger.remote-enabled': true,
       'devtools.chrome.enabled': true,
       'devtools.debugger.prompt-connection': false,
     },
   });
   const { addon, evalBackground, rdp: client } = await installTemporaryAddon(rdp, addonDir);
-  const manifest = addon?.manifestURL ?? `moz-extension://${uuid}/manifest.json`;
-  return { ctx, base: manifest.replace(/manifest\.json$/, ''), addon, evalBackground, close: () => client.close() };
+  return { ctx, base: addon.manifestURL.replace(/manifest\.json$/, ''), addon, evalBackground, close: () => client.close() };
 }

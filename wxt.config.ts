@@ -2,6 +2,8 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   srcDir: 'src',
+  // The source archive AMO reviewers rebuild from: no screenshots or store images.
+  zip: { excludeSources: ['tests/e2e/shots/**', 'store/assets/**', '.claude/**'] },
   manifest: ({ browser }) => ({
     name: 'browsevim',
     description: 'Modern, lightweight vim motions for the browser',
@@ -18,6 +20,20 @@ export default defineConfig({
       'tab-prev': { suggested_key: { default: 'Ctrl+Shift+Comma' }, description: 'Previous tab (works on any page)' },
       'tab-next': { suggested_key: { default: 'Ctrl+Shift+Period' }, description: 'Next tab (works on any page)' },
     },
-    ...(browser === 'firefox' && { browser_specific_settings: { gecko: { id: 'browsevim@local', data_collection_permissions: { required: ['none'] } } } }),
+    // Oldest versions with everything the UI relies on: the top layer (popover) in Chromium,
+    // the CSS Custom Highlight API (search highlights) in Firefox.
+    ...(browser !== 'firefox' && { minimum_chrome_version: '116' }),
+    ...(browser === 'firefox' && {
+      browser_specific_settings: {
+        gecko: {
+          // Permanent: AMO ties the listing and updates to this id.
+          id: '{1575f907-5cfe-4319-a439-39d966b10103}',
+          strict_min_version: '140.0',
+          data_collection_permissions: { required: ['none'] },
+        },
+        // Firefox for Android reads data_collection_permissions from 142 on.
+        gecko_android: { strict_min_version: '142.0' },
+      },
+    }),
   }),
 });
