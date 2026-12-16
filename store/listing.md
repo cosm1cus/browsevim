@@ -10,12 +10,7 @@ Files:
 
 ## Before the first upload
 
-- **Privacy policy URL.** Both stores need a public address for [PRIVACY.md](../PRIVACY.md). Any of these work:
-  - a public GitHub repository (link to the file);
-  - GitHub Pages;
-  - a Gist.
-
-  The policy says "open an issue in the project's repository": change that line if you'd rather give an email address.
+- **Privacy policy URL:** https://github.com/cosm1cus/browsevim/blob/master/PRIVACY.md (contact: the repository's issues).
 - **Version.** The packages use `package.json` → `version` (now `0.1.0`). Each new upload needs a higher number.
 - **Firefox add-on ID.** `{1575f907-5cfe-4319-a439-39d966b10103}` in `wxt.config.ts` is permanent once uploaded: keep it.
 
@@ -100,7 +95,7 @@ Then tick all three certifications:
 - does not use or transfer it for unrelated purposes;
 - does not use it for creditworthiness.
 
-**Privacy policy URL:** the public address of PRIVACY.md.
+**Privacy policy URL:** https://github.com/cosm1cus/browsevim/blob/master/PRIVACY.md
 
 **Notes for the reviewer** (Testing instructions):
 

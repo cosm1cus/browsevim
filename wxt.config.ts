@@ -7,6 +7,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'browsevim',
     description: 'Modern, lightweight vim motions for the browser',
+    homepage_url: 'https://github.com/cosm1cus/browsevim',
     permissions: ['tabs', 'history', 'bookmarks', 'sessions', 'storage', 'clipboardWrite'],
     // Global shortcuts: they also work on chrome:// pages, the new tab page and the Web Store,
     // where no extension may run a content script. Chrome requires a modifier for these.

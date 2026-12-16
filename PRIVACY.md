@@ -41,4 +41,4 @@ browsevim makes no network requests of its own, loads no remote code and contain
 
 ## Changes and contact
 
-If this policy changes, the new version will be published here with a new date. Questions: open an issue in the project's repository.
+If this policy changes, the new version will be published here with a new date. Questions: open an issue at <https://github.com/cosm1cus/browsevim/issues>.
