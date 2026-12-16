@@ -1,0 +1,11 @@
+name: Idea
+description: A motion, command or setting you miss.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: The task, and the keys you'd expect (vim, Vimium or Tridactyl habits welcome).
+    validations:
+      required: true

@@ -1,0 +1,38 @@
+name: Bug report
+description: A key does the wrong thing, or nothing, somewhere.
+labels: [bug]
+body:
+  - type: input
+    id: site
+    attributes:
+      label: Page
+      description: The address where it happens, if you can share it.
+      placeholder: https://example.com/some/page
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Keys you pressed, what you expected, and what happened instead.
+      placeholder: |
+        Pressed f, then the label "sa". Expected the Subscribe button to be clicked; nothing happened.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131, Firefox 142, Edge…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: browsevim version
+      description: Shown on the extensions page.
+      placeholder: 0.1.0
+  - type: input
+    id: layout
+    attributes:
+      label: Keyboard layout
+      description: Only if it isn't English (US).
+      placeholder: Ukrainian

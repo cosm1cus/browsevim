@@ -1,6 +1,27 @@
-# browsevim
+<p align="center">
+  <img src="public/icon/128.png" width="96" alt="browsevim icon">
+</p>
 
-Modern, lightweight vim motions for Chromium and Firefox.
+<h1 align="center">browsevim</h1>
+
+<p align="center">
+  <b>Modern, lightweight vim motions for Chromium and Firefox.</b><br>
+  Hints, search, visual mode, marks and one palette for tabs, bookmarks and history.
+</p>
+
+<p align="center">
+  <a href="https://github.com/cosm1cus/browsevim/actions/workflows/ci.yml"><img src="https://github.com/cosm1cus/browsevim/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b5cf6" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Chrome%20%2F%20Edge%20%2F%20Brave-116%2B-27272a?logo=googlechrome&logoColor=white" alt="Chromium 116+">
+  <img src="https://img.shields.io/badge/Firefox-140%2B-27272a?logo=firefoxbrowser&logoColor=white" alt="Firefox 140+">
+  <img src="https://img.shields.io/badge/content%20script-~90%20KB-27272a" alt="about 90 KB">
+</p>
+
+<p align="center">
+  <img src="store/assets/screenshot-1-hints.png" width="860" alt="Link hints on a page">
+</p>
+
+## Highlights
 
 - **Hints with search.** Press `f`, then type a label, or press `/` (or start with Shift) and type part of the element's text. Hints also cover cursor-pointer `div`s, open and closed shadow DOM, and iframes (cross-origin and nested ones too). `<Space>f` opens several links in background tabs without leaving hint mode.
 - **Which-key.** After a prefix (`g`, `y`, `Space`) a panel shows what can follow. `?` shows every key.
@@ -14,6 +35,127 @@ Modern, lightweight vim motions for Chromium and Firefox.
 - **Gets out of the way.** Gmail and GitHub keep their own shortcuts. Docs, Figma and Excalidraw are left alone. Esc leaves a text field but not a code editor's vim mode.
 - **Settings that sync.** Remap keys in a vimrc-like text box, turn browsevim off or pass keys to particular sites, pick the search engine, hint letters, scroll step and panel theme. Changes apply to open tabs at once and sync through your browser account.
 - **Small.** About 90 KB content script, no framework, no `unload` listeners (bfcache stays intact). The UI lives in a closed shadow root in the top layer.
+
+## A closer look
+
+<table>
+  <tr>
+    <td width="50%"><img src="store/assets/screenshot-2-search.png" alt="Vim search with highlighted matches"></td>
+    <td width="50%"><img src="store/assets/screenshot-3-visual.png" alt="Visual mode selecting text"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Search</b>: <code>/</code> highlights as you type, <code>n</code> / <code>N</code> jump</td>
+    <td align="center"><b>Visual mode</b>: select text with <code>v</code>, <code>w</code>, <code>e</code>, <code>ip</code>…</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="store/assets/screenshot-4-palette.png" alt="Palette with tabs, bookmarks and history"></td>
+    <td width="50%"><img src="store/assets/screenshot-6-whichkey.png" alt="Which-key panel after g"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Palette</b>: tabs, bookmarks, history and commands with <code>o</code></td>
+    <td align="center"><b>Which-key</b>: after <code>g</code>, <code>y</code> or <code>Space</code> it shows what comes next</td>
+  </tr>
+</table>
+
+## Install
+
+The Chrome Web Store and Firefox Add-ons listings are on the way. Until then, build it yourself:
+
+```sh
+git clone https://github.com/cosm1cus/browsevim.git
+cd browsevim
+npm ci
+npm run build          # Chromium → .output/chrome-mv3
+npm run build:firefox  # Firefox  → .output/firefox-mv2
+```
+
+- **Chrome, Edge, Brave, Arc:** `chrome://extensions` → turn on *Developer mode* → *Load unpacked* → pick `.output/chrome-mv3`.
+- **Firefox:** `about:debugging` → *This Firefox* → *Load Temporary Add-on* → pick `.output/firefox-mv2/manifest.json`. It stays until Firefox restarts.
+
+## Keys
+
+Press `?` on any page to see them all. Every key can be remapped in the settings.
+
+| Keys | Action | | Keys | Action |
+| --- | --- | --- | --- | --- |
+| **Scroll** | | | **Tabs** | |
+| `j` `k` | down / up | | `J` `K` | previous / next tab |
+| `h` `l` | left / right | | `g0` `g$` | first / last tab |
+| `d` `u` | half page down / up | | `^` | last used tab |
+| `gg` `G` | top / bottom | | `x` `X` | close / reopen closed tab |
+| **Hints** | | | `Space d` `Space p` | duplicate / pin tab |
+| `f` | click or open an element | | **Open** | |
+| `F` | open link in a background tab | | `o` `O` | open URL, bookmark, history (`O`: new tab) |
+| `Space f` | open several links | | `t` | new tab |
+| `yf` | copy a link | | `b` | switch tab |
+| `gi` | focus a text field | | `:` | command palette |
+| **Search** | | | `Space h` `Space b` | search history / bookmarks |
+| `/` | search the page | | **Copy** | |
+| `n` `N` | next / previous match | | `yy` | page URL |
+| **Visual** | | | `ym` | Markdown link `[title](url)` |
+| `v` `V` | select text / whole lines | | `yt` | page title |
+| **Page** | | | **Modes** | |
+| `H` `L` | back / forward | | `i` | pass keys to the page (`Esc` exits) |
+| `r` | reload | | `?` | show all keys |
+| `gu` `gU` | up the URL path / site root | | | |
+| `]]` `[[` | next / previous page | | | |
+| `m`*x* `` ` ``*x* | set / go to mark *x* | | | |
+
+## Visual mode
+
+| Key | In caret / visual mode |
+| --- | --- |
+| `h` `l` `j` `k` | character / line (j and k keep the column) |
+| `w` `e` `b` (`W` `E` `B`) | word start / end / back (blank-separated words) |
+| `0` `^` `$` | start of line, first word, end of line |
+| `{` `}` `gg` `G` | paragraph back / forward, start / end of page |
+| `n` `N` `/` | jump to search matches; `/` searches and moves there |
+| `v` `V` | caret ↔ visual, visual ↔ whole lines |
+| `iw` `aw` `ip` | select word, word and blank, paragraph |
+| `o` | jump to the other end of the selection |
+| `y` / `s` | copy and exit / search the web in a new tab |
+| `Esc` | visual → caret → normal mode; a mouse click also exits |
+
+The selection is the browser's own, so `Ctrl+C` and the page's own selection features work too.
+
+## Settings
+
+Open them from the extension's menu (*Options*) or bind `settings.open` to a key. Key mappings are applied on top of the defaults:
+
+```vim
+" comments start with " or #
+map <Space>f hints.newtab
+map <C-d> scroll.halfDown
+unmap x
+unmapAll          " start from nothing
+```
+
+Site rules, one per line. A site alone turns browsevim off there; keys after it are handed to the site:
+
+```
+notion.so
+linear.app j k
+https://app.example.com/*
+```
+
+## New tab page
+
+The new tab page is the palette with a clock: start typing to search tabs, bookmarks and history, or type a URL. Browsers put the cursor in the address bar on a new tab. With *Start typing right away* on (the default), browsevim reopens the page so the cursor lands in the palette instead; the address bar then shows the page's own address. Turn *New tab page* off in the settings to get the browser's own page back. In Firefox, also pick it again in Settings → Home → New tabs.
+
+## Iframes
+
+Hints and search cover the whole page, iframes included. The top frame shows them, and each iframe reports what's inside it. Frames talk only through the extension's background, addressed by frame id, so the page can't read or fake those messages. If you press `f` or `/` while an iframe has focus, the top frame takes the keyboard. Scrolling and visual mode stay in the frame you're in.
+
+## Browser pages (`chrome://`, the Web Store)
+
+Browsers don't let any extension run scripts on these pages, so single-key motions can't work there. Global shortcuts still do:
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+Shift+Space` | Palette in a popup (tabs, bookmarks, history, URL / search) |
+| `Ctrl+Shift+,` / `Ctrl+Shift+.` | Previous / next tab |
+
+Alt-based defaults were avoided on purpose: tiling window managers usually own Alt. You can change them at `chrome://extensions/shortcuts` (Firefox: `about:addons` → ⚙ → *Manage Extension Shortcuts*).
 
 ## Develop
 
@@ -34,7 +176,19 @@ The e2e runs use Playwright's own browsers (`npx playwright-core install chromiu
 - `test:e2e` loads `.output/chrome-mv3` into a fresh profile, runs ~65 checks against `tests/e2e/playground.html` and a page with nested cross-origin iframes, and leaves screenshots in `tests/e2e/shots/`. Add `--headed` (`node tests/e2e/run.mjs --headed`) to watch it.
 - `test:firefox` installs `.output/firefox-mv2` as a temporary add-on through Firefox's remote debugging protocol (as `web-ext` does) and runs the main checks there. Playwright can't open `moz-extension://` pages, so the settings and new tab pages are checked through the background page.
 
-To load a build by hand, use `chrome://extensions` → Developer mode → *Load unpacked* → `.output/chrome-mv3`. In Firefox, use `about:debugging` → *Load Temporary Add-on* → `.output/firefox-mv2/manifest.json`.
+## Layout
+
+```
+src/entrypoints/  background.ts (tabs, history, palette data) · content.ts (mode + key routing)
+src/core/         keys, keymap/dispatcher, commands, scroll, dom helpers, text motions, fuzzy, site rules
+src/ui/           shadow-root host, styles, hints, find, visual mode, marks, frames, palette, which-key/help, status/toast
+src/entrypoints/popup/  the palette as a toolbar popup (Ctrl+Shift+Space)
+src/entrypoints/newtab/  the new tab page
+src/entrypoints/options/  the settings page
+store/            store listing texts, icon source, screenshot and promo generators
+tests/unit/       vitest: keys, dispatcher, labels, fuzzy, settings parsers, text motions
+tests/e2e/        Playwright runs against the built extension (Chromium and Firefox)
+```
 
 ## Publishing
 
@@ -64,76 +218,6 @@ npm run zip:firefox
 ```
 
 The add-on is in `.output/firefox-mv2` and zipped as `.output/browsevim-<version>-firefox.zip`. [WXT](https://wxt.dev) bundles and minifies `src/` with Vite. The build is reproducible: the same sources give the same files, byte for byte. There's no remote code, and no runtime dependencies besides WXT's browser API wrapper.
-
-## Layout
-
-```
-src/entrypoints/  background.ts (tabs, history, palette data) · content.ts (mode + key routing)
-src/core/         keys, keymap/dispatcher, commands, scroll, dom helpers, text motions, fuzzy, site rules
-src/ui/           shadow-root host, styles, hints, find, visual mode, marks, frames, palette, which-key/help, status/toast
-src/entrypoints/popup/  the palette as a toolbar popup (Ctrl+Shift+Space)
-src/entrypoints/newtab/  the new tab page
-src/entrypoints/options/  the settings page
-store/            store listing texts, icon source, screenshot and promo generators
-tests/unit/       vitest: keys, dispatcher, labels, fuzzy, settings parsers, text motions
-tests/e2e/        Playwright runs against the built extension (Chromium and Firefox)
-```
-
-## Visual mode
-
-| Key | In caret / visual mode |
-| --- | --- |
-| `h` `l` `j` `k` | character / line (j and k keep the column) |
-| `w` `e` `b` (`W` `E` `B`) | word start / end / back (blank-separated words) |
-| `0` `^` `$` | start of line, first word, end of line |
-| `{` `}` `gg` `G` | paragraph back / forward, start / end of page |
-| `n` `N` `/` | jump to search matches; `/` searches and moves there |
-| `v` `V` | caret ↔ visual, visual ↔ whole lines |
-| `iw` `aw` `ip` | select word, word and blank, paragraph |
-| `o` | jump to the other end of the selection |
-| `y` / `s` | copy and exit / search the web in a new tab |
-| `Esc` | visual → caret → normal mode; a mouse click also exits |
-
-The selection is the browser's own, so `Ctrl+C` and the page's own selection features work too.
-
-## Iframes
-
-Hints and search cover the whole page, iframes included. The top frame shows them, and each iframe reports what's inside it. Frames talk only through the extension's background, addressed by frame id, so the page can't read or fake those messages. If you press `f` or `/` while an iframe has focus, the top frame takes the keyboard. Scrolling and visual mode stay in the frame you're in.
-
-## New tab page
-
-The new tab page is the palette with a clock: start typing to search tabs, bookmarks and history, or type a URL. Browsers put the cursor in the address bar on a new tab. With *Start typing right away* on (the default), browsevim reopens the page so the cursor lands in the palette instead; the address bar then shows the page's own address. Turn *New tab page* off in the settings to get the browser's own page back. In Firefox, also pick it again in Settings → Home → New tabs.
-
-## Settings
-
-Open them from the extension's menu (*Options*) or bind `settings.open` to a key. Key mappings are applied on top of the defaults:
-
-```vim
-" comments start with " or #
-map <Space>f hints.newtab
-map <C-d> scroll.halfDown
-unmap x
-unmapAll          " start from nothing
-```
-
-Site rules, one per line. A site alone turns browsevim off there; keys after it are handed to the site:
-
-```
-notion.so
-linear.app j k
-https://app.example.com/*
-```
-
-## Internal pages (`chrome://`, the new tab page, the Web Store)
-
-Browsers don't let any extension run scripts on these pages, so single-key motions can't work there. Global shortcuts still do:
-
-| Shortcut | Action |
-|---|---|
-| `Ctrl+Shift+Space` | Palette in a popup (tabs, bookmarks, history, URL / search) |
-| `Ctrl+Shift+,` / `Ctrl+Shift+.` | Previous / next tab |
-
-Alt-based defaults were avoided on purpose: tiling window managers usually own Alt. You can change them at `chrome://extensions/shortcuts` (Firefox: `about:addons` → ⚙ → *Manage Extension Shortcuts*).
 
 ## License
 

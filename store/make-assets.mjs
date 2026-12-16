@@ -195,6 +195,19 @@ await render(
    </div>`,
   1400, 560, 'promo-marquee-1400x560.png',
 );
+// GitHub social preview (Settings → Social preview): what links to the repo unfurl into.
+await render(
+  `<img src="${icon}" style="position:absolute;left:96px;top:120px;width:120px">
+   <div style="position:absolute;left:244px;top:122px;color:#fafafa">
+     <div style="font-size:64px;font-weight:750;letter-spacing:-.03em">browsevim</div>
+     <div style="font-size:26px;color:#c4b5fd;margin-top:4px">Modern, lightweight vim motions for the browser</div>
+   </div>
+   <div style="position:absolute;left:100px;top:330px;width:1080px;height:360px;border-radius:14px;overflow:hidden;
+     box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)">
+     <img src="data:image/png;base64,${b64(path.join(raw, 'hints.png'))}" style="display:block;width:1080px">
+   </div>`,
+  1280, 640, 'social-preview-1280x640.png',
+);
 await browser.close();
 fs.rmSync(raw, { recursive: true });
 console.log('store images written to', out);
