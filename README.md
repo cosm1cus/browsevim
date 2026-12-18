@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/cosm1cus/browsevim/actions/workflows/ci.yml"><img src="https://github.com/cosm1cus/browsevim/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b5cf6" alt="MIT license"></a>
+  <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/chrome-web-store/v/boldjkffallbjhoecbffamlmiapcgdkl?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&color=7c3aed" alt="Chrome Web Store"></a>
   <img src="https://img.shields.io/badge/Chrome%20%2F%20Edge%20%2F%20Brave-116%2B-27272a?logo=googlechrome&logoColor=white" alt="Chromium 116+">
   <img src="https://img.shields.io/badge/Firefox-140%2B-27272a?logo=firefoxbrowser&logoColor=white" alt="Firefox 140+">
   <img src="https://img.shields.io/badge/content%20script-~90%20KB-27272a" alt="about 90 KB">
@@ -60,7 +61,10 @@
 
 ## Install
 
-The Chrome Web Store and Firefox Add-ons listings are on the way. Until then, build it yourself:
+- **Chrome, Edge, Brave, Arc:** [**install from the Chrome Web Store**](https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl). In Edge, allow extensions from other stores when it asks.
+- **Firefox:** the Firefox Add-ons listing is in review. Until then, build it from source (below).
+
+### Build from source
 
 ```sh
 git clone https://github.com/cosm1cus/browsevim.git
@@ -70,7 +74,7 @@ npm run build          # Chromium → .output/chrome-mv3
 npm run build:firefox  # Firefox  → .output/firefox-mv2
 ```
 
-- **Chrome, Edge, Brave, Arc:** `chrome://extensions` → turn on *Developer mode* → *Load unpacked* → pick `.output/chrome-mv3`.
+- **Chromium browsers:** `chrome://extensions` → turn on *Developer mode* → *Load unpacked* → pick `.output/chrome-mv3`.
 - **Firefox:** `about:debugging` → *This Firefox* → *Load Temporary Add-on* → pick `.output/firefox-mv2/manifest.json`. It stays until Firefox restarts.
 
 ## Keys
