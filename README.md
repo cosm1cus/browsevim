@@ -20,7 +20,14 @@
 </p>
 
 <p align="center">
-  <img src="store/assets/screenshot-1-hints.png" width="860" alt="Link hints on a page">
+  <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/badge/Add_to_Chrome-free-7c3aed?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Add to Chrome — free"></a>
+  &nbsp;
+  <a href="#build-from-source"><img src="https://img.shields.io/badge/Firefox-in_review-3f3f46?style=for-the-badge&logo=firefoxbrowser&logoColor=white" height="44" alt="Firefox — in review"></a>
+</p>
+<p align="center"><sub>Works in Chrome, Edge, Brave, Arc and other Chromium browsers.</sub></p>
+
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="store/assets/screenshot-1-hints.png" width="860" alt="Link hints on a page"></a>
 </p>
 
 ## Highlights
