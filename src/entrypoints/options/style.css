@@ -50,10 +50,7 @@ code { font: 12.5px var(--mono); background: var(--input); padding: 1px 5px; bor
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
 .brand p { margin: 2px 0 0; font-size: 13px; }
-.logo {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px;
-  background: var(--pill-bg); color: var(--pill-fg); font: 700 15px var(--mono);
-}
+.logo { display: block; width: 40px; height: 40px; flex: none; }
 .status {
   font: 600 12px var(--mono); padding: 6px 12px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent); transition: opacity .2s;
