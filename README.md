@@ -20,9 +20,9 @@
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/badge/Add_to_Chrome-free-7c3aed?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Add to Chrome — free"></a>
+  <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/badge/Add_to_Chrome-free-7c3aed?style=for-the-badge&logo=googlechrome&logoColor=white" width="314" alt="Add to Chrome — free"></a>
   &nbsp;
-  <a href="#build-from-source"><img src="https://img.shields.io/badge/Firefox-in_review-3f3f46?style=for-the-badge&logo=firefoxbrowser&logoColor=white" height="44" alt="Firefox — in review"></a>
+  <a href="#build-from-source"><img src="https://img.shields.io/badge/Firefox-in_review-3f3f46?style=for-the-badge&logo=firefoxbrowser&logoColor=white" width="300" alt="Firefox — in review"></a>
 </p>
 <p align="center"><sub>Works in Chrome, Edge, Brave, Arc and other Chromium browsers.</sub></p>
 
