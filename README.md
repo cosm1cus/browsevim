@@ -14,6 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b5cf6" alt="MIT license"></a>
   <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/chrome-web-store/v/boldjkffallbjhoecbffamlmiapcgdkl?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&color=7c3aed" alt="Chrome Web Store"></a>
   <img src="https://img.shields.io/badge/Chrome%20%2F%20Edge%20%2F%20Brave-116%2B-27272a?logo=googlechrome&logoColor=white" alt="Chromium 116+">
+  <a href="https://addons.mozilla.org/firefox/addon/browsevim/"><img src="https://img.shields.io/amo/v/browsevim?label=Firefox%20Add-ons&logo=firefoxbrowser&logoColor=white&color=7c3aed" alt="Firefox Add-ons"></a>
   <img src="https://img.shields.io/badge/Firefox-140%2B-27272a?logo=firefoxbrowser&logoColor=white" alt="Firefox 140+">
   <img src="https://img.shields.io/badge/content%20script-~90%20KB-27272a" alt="about 90 KB">
   <a href="https://ko-fi.com/cosm1cus"><img src="https://img.shields.io/badge/Ko--fi-support-7c3aed?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
@@ -22,9 +23,9 @@
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/badge/Add_to_Chrome-free-7c3aed?style=for-the-badge&logo=googlechrome&logoColor=white" width="314" alt="Add to Chrome — free"></a>
   &nbsp;
-  <a href="#build-from-source"><img src="https://img.shields.io/badge/Firefox-in_review-3f3f46?style=for-the-badge&logo=firefoxbrowser&logoColor=white" width="300" alt="Firefox — in review"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/browsevim/"><img src="https://img.shields.io/badge/Add_to_Firefox-free-ff7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" width="320" alt="Add to Firefox — free"></a>
 </p>
-<p align="center"><sub>Works in Chrome, Edge, Brave, Arc and other Chromium browsers.</sub></p>
+<p align="center"><sub>Works in Chrome, Edge, Brave, Arc and other Chromium browsers, and in Firefox (desktop and Android).</sub></p>
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="store/assets/screenshot-1-hints.png" width="860" alt="Link hints on a page"></a>
@@ -69,7 +70,7 @@
 ## Install
 
 - **Chrome, Edge, Brave, Arc:** [**install from the Chrome Web Store**](https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl). In Edge, allow extensions from other stores when it asks.
-- **Firefox:** the Firefox Add-ons listing is in review. Until then, build it from source (below).
+- **Firefox:** [**install from Firefox Add-ons**](https://addons.mozilla.org/firefox/addon/browsevim/).
 
 ### Build from source
 
