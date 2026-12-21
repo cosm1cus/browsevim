@@ -33,18 +33,28 @@
 
 ## Highlights
 
-- **Hints with search.** Press `f`, then type a label, or press `/` (or start with Shift) and type part of the element's text. Hints also cover cursor-pointer `div`s, open and closed shadow DOM, and iframes (cross-origin and nested ones too). `<Space>f` opens several links in background tabs without leaving hint mode.
-- **Which-key.** After a prefix (`g`, `y`, `Space`) a panel shows what can follow. `?` shows every key.
-- **Vim search.** `/` highlights matches as you type, Enter keeps them, `n`/`N` jump between them and Esc clears them. It's smartcase, searches inside shadow DOM and iframes in page order, and never inserts `<mark>` elements (it uses the CSS Custom Highlight API).
-- **Visual mode.** `v` selects text with vim motions. It starts from your mouse selection, from the last `/` match, or from a hint on any paragraph. Then use `w e b`, `j k`, `0 $`, `{ }`, `iw`, `ip`, `n`/`N` and `o`, `y` to copy or `s` to search the web. `V` selects whole lines. Words work the same on every OS and in any script (Cyrillic included).
-- **One palette.** Tabs, bookmarks, history, URLs, web search and commands (`o`, `O`, `t`, `b`, `:`). It's also the new tab page (it can be turned off).
-- **Marks.** `ma` remembers the scroll position on this page, `` `a `` goes back to it; capital letters (`mA`) work across pages and tabs. ``` `` ``` returns to where you were before the last jump (`gg`, `G`, search, marks). On a Ukrainian layout `'` works as well as `` ` ``.
-- **`^` that remembers.** The last-used tab order survives the browser putting the extension's background to sleep.
-- **Scrolling that finds the right container.** Works in Gmail-, Slack- and Notion-style inner scroll areas, with smooth easing.
-- **Layout-independent.** Motions work with a Ukrainian (or any non-Latin) layout active.
-- **Gets out of the way.** Gmail and GitHub keep their own shortcuts. Docs, Figma and Excalidraw are left alone. With a video on screen (YouTube, Vimeo, Twitch) and on Spotify, YouTube Music and SoundCloud, Space plays and pauses. Esc leaves a text field but not a code editor's vim mode.
-- **Settings that sync.** Remap keys in a vimrc-like text box, turn browsevim off or pass keys to particular sites, pick the search engine, hint letters, scroll step and panel theme. Changes apply to open tabs at once and sync through your browser account.
-- **Small.** About 90 KB content script, no framework, no `unload` listeners (bfcache stays intact). The UI lives in a closed shadow root in the top layer.
+- **Hints you can search.** <kbd>f</kbd> labels everything clickable, even in iframes and shadow DOM. Type the label, or type the element's text.
+- **Vim search.** <kbd>/</kbd> highlights as you type, <kbd>n</kbd> / <kbd>N</kbd> jump, and the page is never modified.
+- **Visual mode.** <kbd>v</kbd> selects text with `w e b`, `ip`, `n`, then <kbd>y</kbd> copies it.
+- **One palette.** Tabs, bookmarks, history, URLs and commands in one fuzzy list. It's also the new tab page.
+- **Marks.** <kbd>m</kbd><kbd>a</kbd> / <kbd>`</kbd><kbd>a</kbd> on a page; capital letters jump across tabs.
+- **Which-key.** After <kbd>g</kbd>, <kbd>y</kbd> or <kbd>Space</kbd> a panel shows what comes next.
+- **Gets out of the way.** Gmail, GitHub and video players keep their keys; Docs and Figma are left alone; any keyboard layout works.
+- **Small and private.** About 90 KB, no framework, no tracking. Settings sync through your browser.
+
+More in [**Features**](docs/features.md).
+
+## Five keys to start
+
+| Key | Does |
+| --- | --- |
+| <kbd>j</kbd> / <kbd>k</kbd> | scroll down / up |
+| <kbd>f</kbd> | click something without the mouse |
+| <kbd>/</kbd> | search the page |
+| <kbd>o</kbd> | open a tab, bookmark, history entry or URL |
+| <kbd>?</kbd> | show every key |
+
+All of them, with visual mode and the shortcuts for browser pages: [**Keys**](docs/keys.md).
 
 ## A closer look
 
@@ -70,185 +80,17 @@
 ## Install
 
 - **Chrome, Edge, Brave, Arc:** [**install from the Chrome Web Store**](https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl). In Edge, allow extensions from other stores when it asks.
-- **Firefox:** [**install from Firefox Add-ons**](https://addons.mozilla.org/firefox/addon/browsevim/).
+- **Firefox (desktop and Android):** [**install from Firefox Add-ons**](https://addons.mozilla.org/firefox/addon/browsevim/).
+- **From source:** see [Development → Build from source](docs/development.md#build-from-source).
 
-### Build from source
+## Documentation
 
-```sh
-git clone https://github.com/cosm1cus/browsevim.git
-cd browsevim
-npm ci
-npm run build          # Chromium → .output/chrome-mv3
-npm run build:firefox  # Firefox  → .output/firefox-mv2
-```
-
-- **Chromium browsers:** `chrome://extensions` → turn on *Developer mode* → *Load unpacked* → pick `.output/chrome-mv3`.
-- **Firefox:** `about:debugging` → *This Firefox* → *Load Temporary Add-on* → pick `.output/firefox-mv2/manifest.json`. It stays until Firefox restarts.
-
-## Keys
-
-Press `?` on any page to see them all. Every key can be remapped in the settings.
-
-<table>
-  <tr><th colspan="2" align="left">Scroll</th></tr>
-  <tr><td nowrap><kbd>j</kbd> &nbsp;/&nbsp; <kbd>k</kbd></td><td>down / up</td></tr>
-  <tr><td nowrap><kbd>h</kbd> &nbsp;/&nbsp; <kbd>l</kbd></td><td>left / right</td></tr>
-  <tr><td nowrap><kbd>d</kbd> &nbsp;/&nbsp; <kbd>u</kbd></td><td>half page down / up</td></tr>
-  <tr><td nowrap><kbd>g</kbd><kbd>g</kbd> &nbsp;/&nbsp; <kbd>G</kbd></td><td>top / bottom</td></tr>
-  <tr><th colspan="2" align="left">Hints</th></tr>
-  <tr><td nowrap><kbd>f</kbd></td><td>click or open an element</td></tr>
-  <tr><td nowrap><kbd>F</kbd></td><td>open a link in a background tab</td></tr>
-  <tr><td nowrap><kbd>Space</kbd><kbd>f</kbd></td><td>open several links</td></tr>
-  <tr><td nowrap><kbd>y</kbd><kbd>f</kbd></td><td>copy a link</td></tr>
-  <tr><td nowrap><kbd>g</kbd><kbd>i</kbd></td><td>focus a text field</td></tr>
-  <tr><th colspan="2" align="left">Search and select</th></tr>
-  <tr><td nowrap><kbd>/</kbd></td><td>search the page</td></tr>
-  <tr><td nowrap><kbd>n</kbd> &nbsp;/&nbsp; <kbd>N</kbd></td><td>next / previous match</td></tr>
-  <tr><td nowrap><kbd>v</kbd> &nbsp;/&nbsp; <kbd>V</kbd></td><td>select text / whole lines</td></tr>
-  <tr><th colspan="2" align="left">Page</th></tr>
-  <tr><td nowrap><kbd>H</kbd> &nbsp;/&nbsp; <kbd>L</kbd></td><td>back / forward</td></tr>
-  <tr><td nowrap><kbd>r</kbd></td><td>reload</td></tr>
-  <tr><td nowrap><kbd>g</kbd><kbd>u</kbd> &nbsp;/&nbsp; <kbd>g</kbd><kbd>U</kbd></td><td>up the URL path / site root</td></tr>
-  <tr><td nowrap><kbd>]</kbd><kbd>]</kbd> &nbsp;/&nbsp; <kbd>[</kbd><kbd>[</kbd></td><td>next / previous page</td></tr>
-  <tr><td nowrap><kbd>m</kbd>&nbsp;<i>x</i> &nbsp;/&nbsp; <kbd>`</kbd>&nbsp;<i>x</i></td><td>set / go to mark <i>x</i></td></tr>
-  <tr><th colspan="2" align="left">Tabs</th></tr>
-  <tr><td nowrap><kbd>K</kbd> &nbsp;/&nbsp; <kbd>J</kbd></td><td>next / previous tab</td></tr>
-  <tr><td nowrap><kbd>g</kbd><kbd>0</kbd> &nbsp;/&nbsp; <kbd>g</kbd><kbd>$</kbd></td><td>first / last tab</td></tr>
-  <tr><td nowrap><kbd>^</kbd></td><td>last used tab</td></tr>
-  <tr><td nowrap><kbd>x</kbd> &nbsp;/&nbsp; <kbd>X</kbd></td><td>close / reopen closed tab</td></tr>
-  <tr><td nowrap><kbd>Space</kbd><kbd>d</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>p</kbd></td><td>duplicate / pin tab</td></tr>
-  <tr><th colspan="2" align="left">Open</th></tr>
-  <tr><td nowrap><kbd>o</kbd> &nbsp;/&nbsp; <kbd>O</kbd></td><td>open a URL, bookmark or history entry (<kbd>O</kbd>: in a new tab)</td></tr>
-  <tr><td nowrap><kbd>t</kbd></td><td>new tab</td></tr>
-  <tr><td nowrap><kbd>b</kbd></td><td>switch tab</td></tr>
-  <tr><td nowrap><kbd>:</kbd></td><td>command palette</td></tr>
-  <tr><td nowrap><kbd>Space</kbd><kbd>h</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>b</kbd></td><td>search history / bookmarks</td></tr>
-  <tr><th colspan="2" align="left">Copy</th></tr>
-  <tr><td nowrap><kbd>y</kbd><kbd>y</kbd></td><td>page URL</td></tr>
-  <tr><td nowrap><kbd>y</kbd><kbd>m</kbd></td><td>Markdown link <code>[title](url)</code></td></tr>
-  <tr><td nowrap><kbd>y</kbd><kbd>t</kbd></td><td>page title</td></tr>
-  <tr><th colspan="2" align="left">Modes</th></tr>
-  <tr><td nowrap><kbd>i</kbd></td><td>pass keys to the page (<kbd>Esc</kbd> exits)</td></tr>
-  <tr><td nowrap><kbd>?</kbd></td><td>show all keys</td></tr>
-</table>
-
-## Visual mode
-
-| Key | In caret / visual mode |
+| | |
 | --- | --- |
-| `h` `l` `j` `k` | character / line (j and k keep the column) |
-| `w` `e` `b` (`W` `E` `B`) | word start / end / back (blank-separated words) |
-| `0` `^` `$` | start of line, first word, end of line |
-| `{` `}` `gg` `G` | paragraph back / forward, start / end of page |
-| `n` `N` `/` | jump to search matches; `/` searches and moves there |
-| `v` `V` | caret ↔ visual, visual ↔ whole lines |
-| `iw` `aw` `ip` | select word, word and blank, paragraph |
-| `o` | jump to the other end of the selection |
-| `y` / `s` | copy and exit / search the web in a new tab |
-| `Esc` | visual → caret → normal mode; a mouse click also exits |
-
-The selection is the browser's own, so `Ctrl+C` and the page's own selection features work too.
-
-## Settings
-
-Open them from the extension's menu (*Options*) or bind `settings.open` to a key. Key mappings are applied on top of the defaults:
-
-```vim
-" comments start with " or #
-map <Space>f hints.newtab
-map <C-d> scroll.halfDown
-unmap x
-unmapAll          " start from nothing
-```
-
-Site rules, one per line. A site alone turns browsevim off there; keys after it are handed to the site:
-
-```
-notion.so
-linear.app j k
-https://app.example.com/*
-```
-
-## New tab page
-
-The new tab page is the palette with a clock: start typing to search tabs, bookmarks and history, or type a URL. Browsers put the cursor in the address bar on a new tab. With *Start typing right away* on (the default), browsevim reopens the page so the cursor lands in the palette instead; the address bar then shows the page's own address. Turn *New tab page* off in the settings to get the browser's own page back. In Firefox, also pick it again in Settings → Home → New tabs.
-
-## Iframes
-
-Hints and search cover the whole page, iframes included. The top frame shows them, and each iframe reports what's inside it. Frames talk only through the extension's background, addressed by frame id, so the page can't read or fake those messages. If you press `f` or `/` while an iframe has focus, the top frame takes the keyboard. Scrolling and visual mode stay in the frame you're in.
-
-## Browser pages (`chrome://`, the Web Store)
-
-Browsers don't let any extension run scripts on these pages, so single-key motions can't work there. Global shortcuts still do:
-
-| Shortcut | Action |
-|---|---|
-| `Ctrl+Shift+Space` | Palette in a popup (tabs, bookmarks, history, URL / search) |
-| `Ctrl+Shift+,` / `Ctrl+Shift+.` | Previous / next tab |
-
-Alt-based defaults were avoided on purpose: tiling window managers usually own Alt. You can change them at `chrome://extensions/shortcuts` (Firefox: `about:addons` → ⚙ → *Manage Extension Shortcuts*).
-
-## Develop
-
-```sh
-npm install
-npm run dev            # Chromium with hot reload
-npm run dev:firefox    # Firefox
-npm run build          # .output/chrome-mv3
-npm run build:firefox  # .output/firefox-mv2
-npm run compile        # type-check
-npm test               # unit tests (vitest)
-npm run test:e2e       # build, then drive the extension in Chromium (Playwright)
-npm run test:firefox   # build for Firefox, then drive it in Firefox (Playwright)
-```
-
-The e2e runs use Playwright's own browsers (`npx playwright-core install chromium firefox` once).
-
-- `test:e2e` loads `.output/chrome-mv3` into a fresh profile, runs ~65 checks against `tests/e2e/playground.html` and a page with nested cross-origin iframes, and leaves screenshots in `tests/e2e/shots/`. Add `--headed` (`node tests/e2e/run.mjs --headed`) to watch it.
-- `test:firefox` installs `.output/firefox-mv2` as a temporary add-on through Firefox's remote debugging protocol (as `web-ext` does) and runs the main checks there. Playwright can't open `moz-extension://` pages, so the settings and new tab pages are checked through the background page.
-
-## Layout
-
-```
-src/entrypoints/  background.ts (tabs, history, palette data) · content.ts (mode + key routing)
-src/core/         keys, keymap/dispatcher, commands, scroll, dom helpers, text motions, fuzzy, site rules
-src/ui/           shadow-root host, styles, hints, find, visual mode, marks, frames, palette, which-key/help, status/toast
-src/entrypoints/popup/  the palette as a toolbar popup (Ctrl+Shift+Space)
-src/entrypoints/newtab/  the new tab page
-src/entrypoints/options/  the settings page
-store/            store listing texts, icon source, screenshot and promo generators
-tests/unit/       vitest: keys, dispatcher, labels, fuzzy, settings parsers, text motions
-tests/e2e/        Playwright runs against the built extension (Chromium and Firefox)
-```
-
-## Publishing
-
-[store/listing.md](store/listing.md) has everything the Chrome Web Store and addons.mozilla.org ask for:
-
-- the description;
-- permission justifications;
-- privacy answers;
-- notes for reviewers.
-
-The privacy policy is [PRIVACY.md](PRIVACY.md).
-
-```sh
-npm run zip            # .output/browsevim-<version>-chrome.zip
-npm run zip:firefox    # .output/browsevim-<version>-firefox.zip + -sources.zip for AMO
-node store/make-icons.mjs    # public/icon/*.png from store/icon.svg
-node store/make-assets.mjs   # store/assets/: screenshots and promo tiles (needs npm run build first)
-```
-
-### Building from source (for add-on reviewers)
-
-Node.js 20 or newer (built with Node 24 and npm 11):
-
-```sh
-npm ci
-npm run zip:firefox
-```
-
-The add-on is in `.output/firefox-mv2` and zipped as `.output/browsevim-<version>-firefox.zip`. [WXT](https://wxt.dev) bundles and minifies `src/` with Vite. The build is reproducible: the same sources give the same files, byte for byte. There's no remote code, and no runtime dependencies besides WXT's browser API wrapper.
+| [**Keys**](docs/keys.md) | every key, visual mode, global shortcuts, command names |
+| [**Features**](docs/features.md) | hints, search, palette, marks, sites, iframes, with screenshots |
+| [**Settings**](docs/settings.md) | remapping keys, site rules, search engine, theme, backup |
+| [**Development**](docs/development.md) | build, tests, code layout, publishing |
 
 ## Support
 
