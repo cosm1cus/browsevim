@@ -360,6 +360,22 @@ try {
   for (const p of ctx.pages()) if (/#(docs|pricing)$/.test(p.url())) await p.close();
   await page.bringToFront();
 
+  // ---------- Space on a page with media ----------
+  await page.goto(url); await sleep(400);
+  await page.evaluate(() => {
+    const v = document.createElement('video');
+    v.id = 'vid'; v.src = 'data:video/mp4;base64,AAAA'; v.style.cssText = 'display:block;width:480px;height:270px';
+    document.body.prepend(v); scrollTo(0, 0);
+    window.__space = [];
+    addEventListener('keydown', (e) => { if (e.key === ' ') window.__space.push(e.defaultPrevented); });
+  });
+  await k('Space'); await sleep(150);
+  const withVideo = await page.evaluate(() => window.__space.slice());
+  await page.evaluate(() => { document.getElementById('vid').remove(); window.__space = []; });
+  await k('Space'); await sleep(150); await k('Escape'); await sleep(100);
+  const noVideo = await page.evaluate(() => window.__space.slice());
+  check('Space goes to the page with a video on screen, and is the leader without one', withVideo.join() === 'false' && noVideo.join() !== 'false', `video=${withVideo} none=${noVideo}`);
+
   // ---------- new tab page ----------
   const nt = await ctx.newPage();
   await nt.goto(`chrome-extension://${extId}/newtab.html`); await sleep(600);

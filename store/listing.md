@@ -11,7 +11,7 @@ Files:
 ## Before the first upload
 
 - **Privacy policy URL:** https://github.com/cosm1cus/browsevim/blob/master/PRIVACY.md (contact: the repository's issues).
-- **Version.** The packages use `package.json` → `version` (now `0.1.0`). Each new upload needs a higher number.
+- **Version.** The packages use `package.json` → `version` (now `0.1.1`). Each new upload needs a higher number.
 - **Firefox add-on ID.** `{1575f907-5cfe-4319-a439-39d966b10103}` in `wxt.config.ts` is permanent once uploaded: keep it.
 
 ---

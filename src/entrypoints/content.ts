@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { buildCommands, buildKeymap, type AppApi } from '../core/commands';
-import { deepActiveElement, isEditable, isInCodeEditor } from '../core/dom';
+import { deepActiveElement, isEditable, isInCodeEditor, mediaInView } from '../core/dom';
 import { detectLayout, displaySeq, toAltKey, toKey } from '../core/keys';
 import { Dispatcher, type Binding, type Command, type Keymap } from '../core/keymap';
 import { send, type FrameMsg, type MarkData, type OpenWhere } from '../core/messages';
@@ -178,6 +178,8 @@ class App implements AppApi {
       return;
     }
     if (!this.dispatcher.busy && rule?.pass?.includes(key)) return;
+    // A video on screen (or playing audio) owns Space: it plays and pauses instead of starting the leader.
+    if (key === '<Space>' && !this.dispatcher.busy && mediaInView()) return;
     if (this.dispatcher.feed(key, toAltKey(e))) this.consume(e);
   };
 

@@ -26,6 +26,11 @@ export const BUILTIN_SITE_RULES: SiteRule[] = [
     note: 'GitHub — t file finder, s and / search, . github.dev, w branches',
   },
   {
+    match: /^https:\/\/(open\.spotify\.com|music\.youtube\.com|soundcloud\.com|music\.apple\.com)\//,
+    pass: ['<Space>'],
+    note: 'Spotify, YouTube Music, SoundCloud, Apple Music — Space plays and pauses',
+  },
+  {
     match: /^https:\/\/(www\.)?(figma\.com\/(file|design|board)|excalidraw\.com|www\.tldraw\.com)\//,
     disabled: true,
     note: 'Figma, Excalidraw, tldraw — single-key tools, off entirely',

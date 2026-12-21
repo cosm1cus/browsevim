@@ -21,9 +21,9 @@
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/badge/Add_to_Chrome-free-7c3aed?style=for-the-badge&logo=googlechrome&logoColor=white" width="314" alt="Add to Chrome — free"></a>
+  <a href="https://chromewebstore.google.com/detail/browsevim/boldjkffallbjhoecbffamlmiapcgdkl"><img src="https://img.shields.io/badge/Add_to_Chrome-free-7c3aed?style=for-the-badge&logo=googlechrome&logoColor=white" width="270" alt="Add to Chrome — free"></a>
   &nbsp;
-  <a href="https://addons.mozilla.org/firefox/addon/browsevim/"><img src="https://img.shields.io/badge/Add_to_Firefox-free-ff7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" width="320" alt="Add to Firefox — free"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/browsevim/"><img src="https://img.shields.io/badge/Add_to_Firefox-free-ff7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" width="272" alt="Add to Firefox — free"></a>
 </p>
 <p align="center"><sub>Works in Chrome, Edge, Brave, Arc and other Chromium browsers, and in Firefox (desktop and Android).</sub></p>
 
@@ -42,7 +42,7 @@
 - **`^` that remembers.** The last-used tab order survives the browser putting the extension's background to sleep.
 - **Scrolling that finds the right container.** Works in Gmail-, Slack- and Notion-style inner scroll areas, with smooth easing.
 - **Layout-independent.** Motions work with a Ukrainian (or any non-Latin) layout active.
-- **Gets out of the way.** Gmail and GitHub keep their own shortcuts. Docs, Figma and Excalidraw are left alone. Esc leaves a text field but not a code editor's vim mode.
+- **Gets out of the way.** Gmail and GitHub keep their own shortcuts. Docs, Figma and Excalidraw are left alone. With a video on screen (YouTube, Vimeo, Twitch) and on Spotify, YouTube Music and SoundCloud, Space plays and pauses. Esc leaves a text field but not a code editor's vim mode.
 - **Settings that sync.** Remap keys in a vimrc-like text box, turn browsevim off or pass keys to particular sites, pick the search engine, hint letters, scroll step and panel theme. Changes apply to open tabs at once and sync through your browser account.
 - **Small.** About 90 KB content script, no framework, no `unload` listeners (bfcache stays intact). The UI lives in a closed shadow root in the top layer.
 

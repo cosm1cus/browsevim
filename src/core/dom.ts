@@ -167,6 +167,24 @@ export function visibleRect(el: Element): DOMRect | null {
   return null;
 }
 
+/**
+ * True when the page has media Space should control: a video with a source that is at least
+ * 200×112 px on screen, or audio that is playing. Players (YouTube, Vimeo, Twitch, Netflix)
+ * use Space for play/pause, so it goes to them instead of starting the leader.
+ */
+export function mediaInView(): boolean {
+  for (const m of Array.from(document.querySelectorAll<HTMLMediaElement>('video, audio'))) {
+    if (!(m.currentSrc || m.src || m.srcObject || m.querySelector('source'))) continue;
+    if (m instanceof HTMLAudioElement) {
+      if (!m.paused) return true;
+      continue;
+    }
+    const r = visibleRect(m);
+    if (r && r.width >= 200 && r.height >= 112 && getComputedStyle(m).visibility !== 'hidden') return true;
+  }
+  return false;
+}
+
 export function pageIsDark(): boolean {
   for (const el of [document.body, document.documentElement]) {
     if (!el) continue;
