@@ -118,6 +118,10 @@ The extension makes no network requests.
 
 ## Firefox Add-ons (AMO)
 
+**Description:** the common text without the split view line (Firefox doesn't have it), plus a last line `Source code: https://github.com/cosm1cus/browsevim`. The page has English (US) and Ukrainian versions: change both.
+
+**Submitting:** "Continue" on the source code step can submit the version right away. If it does, add the release notes and the notes to reviewer afterwards: Manage Status & Versions → the version.
+
 **Source code:** Yes, upload it. The add-on is bundled from TypeScript. `npm run zip:firefox` also writes `browsevim-<version>-sources.zip` to `.output/`: upload that.
 
 **Notes to reviewer:**
@@ -149,6 +153,17 @@ To try it: open any page and press f (hints), / (search), v (visual mode), o (pa
 • Optional jk / kj to leave a text field (settings)
 • Works right after the install in tabs that were already open (Chromium)
 • Fixed: tab commands and the palette on Firefox for Android
+```
+
+As published on AMO:
+
+```
+• Turn browsevim off or on for a site with one key (Space i or Ctrl+Shift+U), or keep only the keys you list
+• Tab groups, moving tabs between windows, closing others, mute
+• gh hovers over an element to open its menu
+• Optional jk / kj to leave a text field (settings)
+• Your own mappings now win over the defaults they overlap with
+• Firefox for Android: startup no longer relies on APIs that are missing there
 ```
 
 ---

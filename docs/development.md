@@ -54,7 +54,7 @@ src/entrypoints/          background.ts (tabs, history, palette data) · content
 src/entrypoints/popup/    the palette as a toolbar popup (Ctrl+Shift+Space)
 src/entrypoints/newtab/   the new tab page
 src/entrypoints/options/  the settings page
-src/core/                 keys, keymap/dispatcher, commands, scroll, dom helpers, text motions, fuzzy, site rules
+src/core/                 keys, keymap/dispatcher, commands, tab groups/moves/split view, settings and site rules, jk in text fields, scroll, dom helpers, text motions, fuzzy
 src/ui/                   shadow-root host, styles, hints, find, visual mode, marks, frames, palette, which-key/help, status/toast
 store/                    store listing texts, icon source, screenshot and promo generators
 tests/unit/               vitest: keys, dispatcher, labels, fuzzy, settings parsers, text motions
