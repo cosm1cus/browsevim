@@ -8,10 +8,12 @@
 - [Palette and new tab page](#palette-and-new-tab-page)
 - [Marks](#marks)
 - [Tabs](#tabs)
+- [Split view](#split-view)
 - [Scrolling](#scrolling)
 - [Which-key and help](#which-key-and-help)
 - [Any keyboard layout](#any-keyboard-layout)
 - [Sites with their own shortcuts](#sites-with-their-own-shortcuts)
+- [Text fields](#text-fields)
 - [Videos and music](#videos-and-music)
 - [Iframes and shadow DOM](#iframes-and-shadow-dom)
 - [Browser pages](#browser-pages)
@@ -26,6 +28,8 @@
 You don't have to read labels. Press `/` (or start with a capital letter) and type part of the element's text; the matches are numbered, so `1`–`9` or `Enter` picks one.
 
 <kbd>Space</kbd><kbd>f</kbd> opens several links in background tabs, in order, without leaving hint mode. <kbd>g</kbd><kbd>i</kbd> jumps into the first text field (`2gi` the second).
+
+<kbd>g</kbd><kbd>h</kbd> moves the mouse over an element without clicking, to open menus that wait for it; then <kbd>f</kbd> picks an entry and <kbd>Esc</kbd> moves the mouse away. It works for menus opened by a script. A menu made purely with CSS `:hover` opens only if it also reacts to keyboard focus, because extensions can't fake `:hover`.
 
 `javascript:` links can't open in a tab, so <kbd>F</kbd> clicks them instead.
 
@@ -65,6 +69,17 @@ The palette is also the new tab page, with a clock: start typing to search, or t
 
 <kbd>K</kbd> / <kbd>J</kbd> move between tabs, <kbd>g</kbd><kbd>0</kbd> / <kbd>g</kbd><kbd>$</kbd> go to the first and last, <kbd>x</kbd> closes and <kbd>X</kbd> reopens. <kbd>^</kbd> goes to the last used tab, and it remembers even after the browser puts the extension's background to sleep.
 
+- **Move:** <kbd>&lt;</kbd><kbd>&lt;</kbd> / <kbd>&gt;</kbd><kbd>&gt;</kbd> along the strip, <kbd>W</kbd> to a window of its own, <kbd>Space</kbd><kbd>w</kbd> to the next window.
+- **Groups:** <kbd>Space</kbd><kbd>g</kbd><kbd>n</kbd> makes a group (`3<Space>gn` with the next two tabs), <kbd>Space</kbd><kbd>g</kbd><kbd>j</kbd> joins the one next to the tab, <kbd>Space</kbd><kbd>g</kbd><kbd>l</kbd> leaves it, <kbd>Space</kbd><kbd>g</kbd><kbd>x</kbd> closes it whole.
+- **Close many:** <kbd>Space</kbd><kbd>x</kbd> and then <kbd>o</kbd> for the others, <kbd>h</kbd> for the left, <kbd>l</kbd> for the right. Pinned tabs stay, and <kbd>X</kbd> brings tabs back (`5X` the last five).
+- **Mute:** <kbd>Space</kbd><kbd>m</kbd>.
+
+## Split view
+
+Two tabs side by side, like `:vs` in vim. <kbd>Space</kbd><kbd>v</kbd> opens the palette: pick an open tab, a bookmark or a URL and it lands beside the page. <kbd>Space</kbd><kbd>s</kbd> does it with a link on the page; if the tab is already split, the link opens in the other half. <kbd>J</kbd> / <kbd>K</kbd> move between the halves, <kbd>Space</kbd><kbd>u</kbd> separates them.
+
+This needs Chrome 155 or newer. Firefox has split views but doesn't let extensions create them yet, so these commands aren't there.
+
 ## Scrolling
 
 <kbd>j</kbd> / <kbd>k</kbd> scroll whatever you're looking at: the page, or the inner scroll area of apps like Gmail, Slack and Notion (the one you last clicked wins). Scrolling is smooth by default; the step and smoothness are in the settings.
@@ -88,7 +103,13 @@ Built-in rules keep sites' own keys working:
 - **Google Docs, Sheets, Slides, Figma, Excalidraw, tldraw:** browsevim stays off entirely.
 - **Spotify, YouTube Music, SoundCloud, Apple Music:** Space plays and pauses.
 
-You can turn the built-in rules off and add your own: see [Settings → Site rules](settings.md#site-rules). <kbd>i</kbd> hands every key to the page until <kbd>Esc</kbd>. <kbd>Esc</kbd> in a text field leaves it, except in code editors with their own vim mode.
+<kbd>Space</kbd><kbd>i</kbd> turns browsevim off for the site you're on, for good. `Ctrl+Shift+U`, or the palette popup, turns it back on.
+
+You can turn the built-in rules off and add your own, including "only these keys here": see [Settings → Site rules](settings.md#site-rules). <kbd>i</kbd> hands every key to the page until <kbd>Esc</kbd>. <kbd>Esc</kbd> in a text field leaves it, except in code editors with their own vim mode.
+
+## Text fields
+
+Keys go to the field while you type; <kbd>Esc</kbd> leaves it. If your fingers expect `:imap jk <Esc>`, pick `jk`, `kj`, both or `jj` under *Leave a text field with* in the settings. The first letter appears as you type it and is taken back when the second one follows within 0.3 s. Password fields are left alone. It needs a Latin layout: on a Ukrainian one the same keys type "ол", which is in too many words.
 
 ## Videos and music
 
@@ -104,7 +125,7 @@ Browsers don't let any extension run scripts on their own pages (`chrome://`, `a
 
 ## Small and private
 
-- About 90 KB content script, no framework.
+- About 100 KB content script, no framework.
 - No `unload` listeners, so the browser's back/forward cache keeps working.
 - The UI lives in a closed shadow root in the top layer: pages can't restyle or read it.
 - No data leaves your browser; settings sync through your browser account. See the [privacy policy](../PRIVACY.md).

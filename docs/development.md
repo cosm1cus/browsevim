@@ -35,12 +35,14 @@ npm run compile        # type-check
 ```sh
 npm test               # unit tests (vitest)
 npm run test:e2e       # build, then drive the extension in Chromium (Playwright)
+npm run test:chrome    # build, then check install, update and split view in your Chrome (155+)
 npm run test:firefox   # build for Firefox, then drive it in Firefox (Playwright)
 ```
 
 The e2e runs use Playwright's own browsers (`npx playwright-core install chromium firefox` once).
 
-- `test:e2e` loads `.output/chrome-mv3` into a fresh profile, runs ~70 checks against `tests/e2e/playground.html` and a page with nested cross-origin iframes, and leaves screenshots in `tests/e2e/shots/`. Add `--headed` (`node tests/e2e/run.mjs --headed`) to watch it.
+- `test:e2e` loads `.output/chrome-mv3` into a fresh profile, runs ~90 checks against `tests/e2e/playground.html` and a page with nested cross-origin iframes, and leaves screenshots in `tests/e2e/shots/`. The two suites (`run.mjs`, `features.mjs`) run side by side; run one alone with `--headed` (`node tests/e2e/run.mjs --headed`) to watch it.
+- `test:chrome` starts the installed Chrome with a throwaway profile. It covers what Playwright's Chromium can't: installing and updating while tabs are open, and split view.
 - `test:firefox` installs `.output/firefox-mv2` as a temporary add-on through Firefox's remote debugging protocol (as `web-ext` does) and runs the main checks there. Playwright can't open `moz-extension://` pages, so the settings and new tab pages are checked through the background page.
 
 CI runs the type check, unit tests and both store builds on every push.

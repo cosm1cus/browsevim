@@ -1,11 +1,11 @@
 import { browser } from 'wxt/browser';
-import { COMMANDS, DEFAULT_MAPPINGS } from '../../core/commandList';
+import { AVAILABLE_COMMANDS, DEFAULT_MAPPINGS } from '../../core/commandList';
 import { displaySeq } from '../../core/keys';
 import type { Group } from '../../core/keymap';
 import { makeLabels } from '../../core/labels';
 import {
-  applyMappings, DEFAULT_SETTINGS, loadSettings, normalize, parseMappings, parseSiteRules, prefixConflicts, saveSettings,
-  SEARCH_ENGINES, siteRulesFor, validateAlphabet, validateSearchEngine, type Problem, type Settings, type Theme,
+  applyMappings, DEFAULT_SETTINGS, effectiveMappings, INSERT_ESCAPES, loadSettings, normalize, onSettingsChanged, parseMappings, parseSiteRules, prefixConflicts, saveSettings,
+  SEARCH_ENGINES, siteRulesFor, validateAlphabet, validateSearchEngine, type InsertEscape, type Problem, type Settings, type Theme,
 } from '../../core/settings';
 import { BUILTIN_SITE_RULES, ruleFor } from '../../core/sites';
 
@@ -25,6 +25,7 @@ const ui = {
   step: $<HTMLInputElement>('step'),
   stepOut: $<HTMLOutputElement>('stepOut'),
   smooth: $<HTMLInputElement>('smooth'),
+  insertEscape: $<HTMLSelectElement>('insertEscape'),
   newTab: $<HTMLInputElement>('newTab'),
   newTabFocus: $<HTMLInputElement>('newTabFocus'),
   alphabet: $<HTMLInputElement>('alphabet'),
@@ -63,6 +64,7 @@ function scheduleSave(): void {
   setStatus('saving', 'Saving…');
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(async () => {
+    saveTimer = 0;
     await saveSettings(settings);
     const n = problemCount();
     setStatus(n ? 'warn' : 'idle', n ? `Saved · ${n} line${n > 1 ? 's' : ''} ignored` : 'Saved');
@@ -118,6 +120,8 @@ function initGeneral(): void {
     update({ scrollStep: Number(ui.step.value) });
   });
   ui.smooth.addEventListener('change', () => update({ smoothScroll: ui.smooth.checked }));
+  for (const e of INSERT_ESCAPES) ui.insertEscape.append(new Option(e.name, e.value));
+  ui.insertEscape.addEventListener('change', () => update({ insertEscape: ui.insertEscape.value as InsertEscape }));
   ui.newTab.addEventListener('change', () => {
     update({ newTab: ui.newTab.checked });
     ui.newTabFocus.disabled = !ui.newTab.checked;
@@ -160,24 +164,20 @@ function renderProblems(list: HTMLElement, problems: Problem[], warnings: string
   );
 }
 
-function effectiveMappings(): [string, string][] {
-  return applyMappings(DEFAULT_MAPPINGS, parseMappings(settings.mappings).ops);
-}
-
 function renderMappingProblems(): void {
-  const { problems } = parseMappings(settings.mappings);
-  renderProblems(ui.mappingProblems, problems, prefixConflicts(effectiveMappings()));
+  const { ops, problems } = parseMappings(settings.mappings);
+  renderProblems(ui.mappingProblems, problems, prefixConflicts(applyMappings(DEFAULT_MAPPINGS, ops)));
 }
 
-const GROUPS: Group[] = ['Scroll', 'Page', 'Hints', 'Find', 'Visual', 'Tabs', 'Open', 'Clipboard', 'Modes'];
+const GROUPS: Group[] = ['Scroll', 'Page', 'Hints', 'Find', 'Visual', 'Tabs', 'Split', 'Open', 'Clipboard', 'Modes'];
 
 function renderCommands(): void {
   const q = ui.cmdFilter.value.trim().toLowerCase();
   const keysById = new Map<string, string[]>();
-  for (const [k, id] of effectiveMappings()) keysById.set(id, [...(keysById.get(id) ?? []), k]);
+  for (const [k, id] of effectiveMappings(DEFAULT_MAPPINGS, settings.mappings)) keysById.set(id, [...(keysById.get(id) ?? []), k]);
   const body = h('tbody');
   for (const group of GROUPS) {
-    const cmds = COMMANDS.filter((c) => c.group === group && (!q || `${c.id} ${c.desc}`.toLowerCase().includes(q)));
+    const cmds = AVAILABLE_COMMANDS.filter((c) => c.group === group && (!q || `${c.id} ${c.desc}`.toLowerCase().includes(q)));
     if (!cmds.length) continue;
     const gr = h('tr', 'group');
     const gtd = h('td', undefined, group);
@@ -242,12 +242,15 @@ function renderTest(): void {
     return;
   }
   const rule = ruleFor(url, siteRulesFor(settings));
-  if (!rule) {
+  if (!rule || !(rule.disabled || rule.pass || rule.only)) {
     ui.testResult.dataset.kind = 'on';
     ui.testResult.textContent = 'all keys active';
   } else if (rule.disabled) {
     ui.testResult.dataset.kind = 'off';
     ui.testResult.textContent = 'browsevim off';
+  } else if (rule.only) {
+    ui.testResult.dataset.kind = 'pass';
+    ui.testResult.textContent = `only: ${rule.only.map(displaySeq).join(' ')}`;
   } else {
     ui.testResult.dataset.kind = 'pass';
     ui.testResult.textContent = `site keeps: ${rule.pass!.map(displaySeq).join(' ')}`;
@@ -271,7 +274,7 @@ function initSites(): void {
 const isFirefox = navigator.userAgent.includes('Firefox/');
 
 async function renderGlobal(): Promise<void> {
-  const cmds = await browser.commands.getAll().catch(() => []);
+  const cmds = (await browser.commands?.getAll().catch(() => [])) ?? [];
   const body = h('tbody');
   for (const c of cmds) {
     const tr = h('tr');
@@ -345,6 +348,7 @@ function render(): void {
   ui.step.value = String(settings.scrollStep);
   ui.stepOut.value = `${settings.scrollStep} px`;
   ui.smooth.checked = settings.smoothScroll;
+  ui.insertEscape.value = settings.insertEscape;
   ui.newTab.checked = settings.newTab;
   ui.newTabFocus.checked = settings.newTabFocus;
   ui.newTabFocus.disabled = !settings.newTab;
@@ -368,6 +372,12 @@ async function main(): Promise<void> {
   initToc();
   settings = await loadSettings();
   render();
+  // The site switch (<Space>i) changes the rules from another tab; don't save over it later.
+  onSettingsChanged((s) => {
+    if (saveTimer || JSON.stringify(s) === JSON.stringify(normalize(settings))) return;
+    settings = s;
+    render();
+  });
   const n = problemCount();
   setStatus(n ? 'warn' : 'idle', n ? `Saved · ${n} line${n > 1 ? 's' : ''} ignored` : 'Saved');
   void renderGlobal();

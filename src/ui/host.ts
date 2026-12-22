@@ -31,6 +31,12 @@ export function uiRoot(): HTMLDivElement {
   return root;
 }
 
+/** Takes the whole UI off the page. */
+export function removeUi(): void {
+  host?.remove();
+  host = root = null;
+}
+
 let theme: 'auto' | 'light' | 'dark' = 'auto';
 
 /** 'auto' follows the page; 'light' / 'dark' force the look of panels and hints. */

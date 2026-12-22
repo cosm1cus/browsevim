@@ -2,7 +2,7 @@
   "name": "browsevim",
   "description": "Modern, lightweight vim motions for the browser",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "MIT",
   "homepage": "https://github.com/cosm1cus/browsevim",
   "repository": {
@@ -24,7 +24,8 @@
     "postinstall": "wxt prepare",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "wxt build && node tests/e2e/run.mjs",
+    "test:e2e": "wxt build && node tests/e2e/all.mjs",
+    "test:chrome": "wxt build && node tests/e2e/chrome.mjs",
     "test:firefox": "wxt build -b firefox && node tests/e2e/firefox.mjs"
   },
   "devDependencies": {

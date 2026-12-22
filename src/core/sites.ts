@@ -5,6 +5,8 @@ export interface SiteRule {
   match: RegExp;
   pass?: string[];
   disabled?: boolean;
+  /** Only the mappings starting with these keys work; every other key goes to the page. */
+  only?: string[];
   /** Shown on the options page for built-in rules. */
   note?: string;
 }

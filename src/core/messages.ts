@@ -1,7 +1,33 @@
 import { browser } from 'wxt/browser';
 
-export type TabOp = 'next' | 'prev' | 'first' | 'last' | 'close' | 'restore' | 'duplicate' | 'pin' | 'previous-used';
-export type OpenWhere = 'current' | 'newtab' | 'background';
+/** Commands the background runs on the current tab, by command id. */
+export const TAB_OPS = {
+  'tab.next': 'next',
+  'tab.prev': 'prev',
+  'tab.first': 'first',
+  'tab.last': 'last',
+  'tab.mru': 'previous-used',
+  'tab.close': 'close',
+  'tab.restore': 'restore',
+  'tab.duplicate': 'duplicate',
+  'tab.pin': 'pin',
+  'tab.mute': 'mute',
+  'tab.moveLeft': 'move-left',
+  'tab.moveRight': 'move-right',
+  'tab.newWindow': 'new-window',
+  'tab.nextWindow': 'next-window',
+  'tab.closeOthers': 'close-others',
+  'tab.closeLeft': 'close-left',
+  'tab.closeRight': 'close-right',
+  'group.new': 'group',
+  'group.join': 'group-join',
+  'group.leave': 'ungroup',
+  'group.close': 'group-close',
+  'split.close': 'unsplit',
+} as const;
+
+export type TabOp = (typeof TAB_OPS)[keyof typeof TAB_OPS];
+export type OpenWhere = 'current' | 'newtab' | 'background' | 'split';
 
 export interface PaletteItemData {
   kind: 'tab' | 'history' | 'bookmark';
@@ -17,6 +43,8 @@ export type Request =
   | { type: 'tab'; op: TabOp; count?: number }
   | { type: 'open'; url: string; where: OpenWhere }
   | { type: 'activate'; tabId: number; windowId?: number; closeSender?: boolean }
+  | { type: 'split:tab'; tabId: number }
+  | { type: 'site:toggle' }
   | { type: 'palette:initial' }
   | { type: 'palette:search'; query: string }
   | { type: 'palette:relay'; scope: string; where: OpenWhere }
@@ -30,7 +58,7 @@ export type Request =
 /** Between the content scripts of one tab's frames (relayed by the background). */
 export type FrameMsg =
   | { type: 'frame:hello'; nonce: string; frameId: number }
-  | { type: 'run'; what: 'hints'; action: 'open' | 'newtab' | 'copy' | 'multi' }
+  | { type: 'run'; what: 'hints'; action: 'open' | 'newtab' | 'copy' | 'multi' | 'hover' | 'split' }
   | { type: 'run'; what: 'find' | 'clearFind' | 'help' }
   | { type: 'run'; what: 'findNext'; delta: number }
   | { type: 'hints:collect'; action: string }

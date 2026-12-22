@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MAPPINGS } from '../../src/core/commandList';
+import { ruleFor } from '../../src/core/sites';
 import {
-  applyMappings, compileSitePattern, DEFAULT_SETTINGS, normalize, parseMappings, parseSiteRules, prefixConflicts,
+  applyMappings, compileSitePattern, DEFAULT_SETTINGS, effectiveMappings, normalize, parseMappings, parseSiteRules, prefixConflicts, siteRulesFor, toggleSite,
   validateAlphabet, validateSearchEngine,
 } from '../../src/core/settings';
 
@@ -45,6 +46,23 @@ describe('applyMappings', () => {
   });
 });
 
+describe('effectiveMappings', () => {
+  const keys = (text: string) => effectiveMappings(DEFAULT_MAPPINGS, text).map(([k]) => k);
+
+  it('your mapping wins over defaults that start with it, or that it starts with', () => {
+    const a = keys('map <Space>x tab.close');
+    expect(a).toContain('<Space>x');
+    expect(a).not.toContain('<Space>xo');
+    const b = keys('map xx tab.close');
+    expect(b).toContain('xx');
+    expect(b).not.toContain('x');
+  });
+
+  it('changes nothing without overlaps', () => {
+    expect(effectiveMappings(DEFAULT_MAPPINGS, '')).toEqual(DEFAULT_MAPPINGS);
+  });
+});
+
 describe('site rules', () => {
   it.each([
     ['example.com', 'https://example.com/', true],
@@ -67,12 +85,60 @@ describe('site rules', () => {
     expect(rules[0]!.disabled).toBe(true);
     expect(rules[1]!.pass).toEqual(['j', 'k', '<Space>']);
   });
+
+  it('"only" keeps just those keys, "on" overrides', () => {
+    const { rules, problems } = parseSiteRules('a.com only j gg\nb.com on\nc.com only\nd.com on j');
+    expect(rules).toHaveLength(2);
+    expect(rules[0]).toMatchObject({ only: ['j', 'gg'] });
+    expect(rules[1]).toEqual({ match: rules[1]!.match });
+    expect(problems.map((p) => p.line)).toEqual([3, 4]);
+  });
+});
+
+describe('toggleSite', () => {
+  const at = (siteRules: string) => ({ ...DEFAULT_SETTINGS, siteRules });
+  const off = (rules: string, url: string) => !!ruleFor(url, siteRulesFor(at(rules)))?.disabled;
+  const url = 'https://www.example.com/a?b';
+
+  it('turns exactly this site off, and back on without leaving a trace', () => {
+    const a = toggleSite(at('# mine\nfoo.com j'), url)!;
+    expect(a).toEqual({ on: false, siteRules: '# mine\nfoo.com j\nhttps://www.example.com/*' });
+    expect(off(a.siteRules, url)).toBe(true);
+    expect(off(a.siteRules, 'https://mail.example.com/')).toBe(false);
+    expect(toggleSite(at(a.siteRules), url)).toEqual({ on: true, siteRules: '# mine\nfoo.com j' });
+  });
+
+  it('goes above a rule with keys and gives it back', () => {
+    const a = toggleSite(at('example.com j k'), url)!;
+    expect(off(a.siteRules, url)).toBe(true);
+    expect(toggleSite(at(a.siteRules), url)!.siteRules).toBe('example.com j k');
+  });
+
+  it('overrides a wider rule and a built-in one', () => {
+    const a = toggleSite(at('example.com'), url)!;
+    expect(a.on).toBe(true);
+    expect(off(a.siteRules, url)).toBe(false);
+    expect(off(a.siteRules, 'https://example.com/')).toBe(true);
+    expect(toggleSite(at(a.siteRules), url)!.siteRules).toBe('example.com');
+    const docs = 'https://docs.google.com/document/d/1';
+    const b = toggleSite(at(''), docs)!;
+    expect(b).toEqual({ on: true, siteRules: 'https://docs.google.com/* on' });
+    expect(off(b.siteRules, docs)).toBe(false);
+  });
+
+  it('works with ports and local files, not on browser pages', () => {
+    expect(toggleSite(at(''), 'http://localhost:5173/x')!.siteRules).toBe('http://localhost:5173/*');
+    expect(off(toggleSite(at(''), 'file:///C:/a.html')!.siteRules, 'file:///C:/a.html')).toBe(true);
+    expect(toggleSite(at(''), 'chrome://settings')).toBeNull();
+  });
 });
 
 describe('normalize', () => {
   it('fills defaults and drops invalid values', () => {
     expect(normalize(undefined)).toEqual(DEFAULT_SETTINGS);
-    const s = normalize({ hintAlphabet: 'AB1', scrollStep: 5000, searchEngine: 'ftp://x', theme: 'dark', smoothScroll: false });
+    const s = normalize({ hintAlphabet: 'AB1', scrollStep: 5000, searchEngine: 'ftp://x', theme: 'dark', smoothScroll: false, insertEscape: 'xx' });
+    expect(s.insertEscape).toBe('off');
+    expect(normalize({ insertEscape: 'jk kj' }).insertEscape).toBe('jk kj');
     expect(s.hintAlphabet).toBe(DEFAULT_SETTINGS.hintAlphabet);
     expect(s.scrollStep).toBe(DEFAULT_SETTINGS.scrollStep);
     expect(s.searchEngine).toBe(DEFAULT_SETTINGS.searchEngine);

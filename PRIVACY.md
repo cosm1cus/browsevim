@@ -1,6 +1,6 @@
 # browsevim privacy policy
 
-*Last updated: 16 December 2026*
+*Last updated: 22 December 2026*
 
 browsevim is a browser extension that adds vim-style keyboard navigation to web pages. It has no server, no account, no analytics and no tracking. **Nothing you do is sent to the developer or to anyone else.**
 
@@ -37,6 +37,7 @@ browsevim makes no network requests of its own, loads no remote code and contain
 - **Access to all websites.** Keys must work on every page you visit. The extension reads pages only to respond to your keys and never sends their content anywhere.
 - **Tabs, history, bookmarks, sessions.** For the palette and tab commands described above.
 - **Storage.** For settings, marks and tab order.
+- **Scripting (Chromium only).** To start working in tabs that were already open when browsevim is installed or updated. It only runs browsevim's own packaged script.
 - **Clipboard (write).** For the copy commands. browsevim never reads your clipboard.
 
 ## Changes and contact

@@ -127,18 +127,21 @@ export function onHello(n: string, frameId: number): void {
   waiting.get(n)?.(frameId);
 }
 
-/** Children answer their parent's probe. */
-export function listenForProbes(): void {
+/**
+ * Children answer their parent's probe. `orphaned`: this script lost its extension (an update), so
+ * the probe is for the copy that replaced it.
+ */
+export function listenForProbes(signal: AbortSignal, orphaned: () => boolean): void {
   if (isTop) return;
   window.addEventListener(
     'message',
     (e) => {
       if (e.source !== window.parent) return;
       const d = e.data as { browsevimProbe?: unknown; parent?: unknown } | null;
-      if (typeof d?.browsevimProbe !== 'string' || typeof d.parent !== 'number') return;
+      if (typeof d?.browsevimProbe !== 'string' || typeof d.parent !== 'number' || orphaned()) return;
       e.stopImmediatePropagation();
       void send({ type: 'frame:hello', nonce: d.browsevimProbe, to: d.parent });
     },
-    true,
+    { capture: true, signal },
   );
 }

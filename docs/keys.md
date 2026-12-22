@@ -26,6 +26,7 @@ Every key can be remapped: see [Settings → Remap keys](settings.md#remap-keys)
   <tr><td nowrap><kbd>f</kbd></td><td>click or open an element</td></tr>
   <tr><td nowrap><kbd>F</kbd></td><td>open a link in a background tab</td></tr>
   <tr><td nowrap><kbd>Space</kbd><kbd>f</kbd></td><td>open several links</td></tr>
+  <tr><td nowrap><kbd>g</kbd><kbd>h</kbd></td><td>hover over an element, to open its menu (<kbd>Esc</kbd> ends it)</td></tr>
   <tr><td nowrap><kbd>y</kbd><kbd>f</kbd></td><td>copy a link</td></tr>
   <tr><td nowrap><kbd>g</kbd><kbd>i</kbd></td><td>focus a text field</td></tr>
   <tr><th colspan="2" align="left">Search and select</th></tr>
@@ -43,7 +44,18 @@ Every key can be remapped: see [Settings → Remap keys](settings.md#remap-keys)
   <tr><td nowrap><kbd>g</kbd><kbd>0</kbd> &nbsp;/&nbsp; <kbd>g</kbd><kbd>$</kbd></td><td>first / last tab</td></tr>
   <tr><td nowrap><kbd>^</kbd></td><td>last used tab</td></tr>
   <tr><td nowrap><kbd>x</kbd> &nbsp;/&nbsp; <kbd>X</kbd></td><td>close / reopen closed tab</td></tr>
-  <tr><td nowrap><kbd>Space</kbd><kbd>d</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>p</kbd></td><td>duplicate / pin tab</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>d</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>p</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>m</kbd></td><td>duplicate / pin / mute tab</td></tr>
+  <tr><td nowrap><kbd>&lt;</kbd><kbd>&lt;</kbd> &nbsp;/&nbsp; <kbd>&gt;</kbd><kbd>&gt;</kbd></td><td>move tab left / right</td></tr>
+  <tr><td nowrap><kbd>W</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>w</kbd></td><td>move tab to a new window / to the next window</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>x</kbd> then <kbd>o</kbd> <kbd>h</kbd> <kbd>l</kbd></td><td>close other tabs / tabs to the left / to the right (pinned ones stay)</td></tr>
+  <tr><th colspan="2" align="left">Tab groups</th></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>g</kbd><kbd>n</kbd></td><td>group this tab (<kbd>3</kbd> first: with the next two)</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>g</kbd><kbd>j</kbd> &nbsp;/&nbsp; <kbd>Space</kbd><kbd>g</kbd><kbd>l</kbd></td><td>join the group next to the tab / leave the group</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>g</kbd><kbd>x</kbd></td><td>close the whole group</td></tr>
+  <tr><th colspan="2" align="left">Split view (Chrome 155+)</th></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>v</kbd></td><td>open a tab, bookmark or URL beside this one</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>s</kbd></td><td>open a link beside this page</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>u</kbd></td><td>separate the two tabs</td></tr>
   <tr><th colspan="2" align="left">Open</th></tr>
   <tr><td nowrap><kbd>o</kbd> &nbsp;/&nbsp; <kbd>O</kbd></td><td>open a URL, bookmark or history entry (<kbd>O</kbd>: in a new tab)</td></tr>
   <tr><td nowrap><kbd>t</kbd></td><td>new tab</td></tr>
@@ -56,15 +68,18 @@ Every key can be remapped: see [Settings → Remap keys](settings.md#remap-keys)
   <tr><td nowrap><kbd>y</kbd><kbd>t</kbd></td><td>page title</td></tr>
   <tr><th colspan="2" align="left">Modes</th></tr>
   <tr><td nowrap><kbd>i</kbd></td><td>pass keys to the page (<kbd>Esc</kbd> exits)</td></tr>
+  <tr><td nowrap><kbd>Space</kbd><kbd>i</kbd></td><td>turn browsevim off for this site, and back on (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> does it too)</td></tr>
   <tr><td nowrap><kbd>Esc</kbd></td><td>leave a text field; clear search highlights</td></tr>
   <tr><td nowrap><kbd>?</kbd></td><td>show all keys</td></tr>
 </table>
 
 With a video on screen, or on Spotify, YouTube Music, SoundCloud and Apple Music, <kbd>Space</kbd> goes to the player (play / pause) instead of starting a <kbd>Space</kbd> sequence.
 
+With *Leave a text field with* set in the [settings](settings.md#general), typing `jk` (or `kj`, `jj`) quickly works like <kbd>Esc</kbd> in a text field.
+
 ## Inside hints
 
-After <kbd>f</kbd>, <kbd>F</kbd>, <kbd>y</kbd><kbd>f</kbd> or <kbd>Space</kbd><kbd>f</kbd>:
+After <kbd>f</kbd>, <kbd>F</kbd>, <kbd>y</kbd><kbd>f</kbd>, <kbd>g</kbd><kbd>h</kbd>, <kbd>Space</kbd><kbd>f</kbd> or <kbd>Space</kbd><kbd>s</kbd>:
 
 | Key | Action |
 | --- | --- |
@@ -129,6 +144,9 @@ Browsers don't let extensions run on their own pages (`chrome://`, `about:`, the
 | --- | --- |
 | `Ctrl+Shift+Space` | palette in a popup (tabs, bookmarks, history, URL / search) |
 | `Ctrl+Shift+,` / `Ctrl+Shift+.` | previous / next tab |
+| `Ctrl+Shift+U` | turn browsevim off / on for this site |
+
+The palette popup also runs commands that don't need the page: type `>` for tab commands and the site switch.
 
 Change them at `chrome://extensions/shortcuts` (Firefox: `about:addons` → ⚙ → *Manage Extension Shortcuts*). There are no Alt-based defaults on purpose: tiling window managers usually own Alt.
 
@@ -151,6 +169,7 @@ Use these names with `map` in the settings. Commands without a default key can s
 | `hints.open` | `f` | Click / open an element |
 | `hints.newtab` | `F` | Open link in background tab |
 | `hints.copy` | `yf` | Copy a link |
+| `hints.hover` | `gh` | Hover over an element (opens menus) |
 | `hints.multi` | `<Space>f` | Open several links in background tabs |
 | `page.focusInput` | `gi` | Focus text field (count = nth) |
 | `find.start` | `/` | Search in page |
@@ -177,6 +196,21 @@ Use these names with `map` in the settings. Commands without a default key can s
 | `tab.restore` | `X` | Reopen closed tab |
 | `tab.duplicate` | `<Space>d` | Duplicate tab |
 | `tab.pin` | `<Space>p` | Pin / unpin tab |
+| `tab.mute` | `<Space>m` | Mute / unmute tab |
+| `tab.moveLeft` | `<<` | Move tab left |
+| `tab.moveRight` | `>>` | Move tab right |
+| `tab.newWindow` | `W` | Move tab to a new window |
+| `tab.nextWindow` | `<Space>w` | Move tab to the next window |
+| `tab.closeOthers` | `<Space>xo` | Close other tabs |
+| `tab.closeLeft` | `<Space>xh` | Close tabs to the left |
+| `tab.closeRight` | `<Space>xl` | Close tabs to the right |
+| `group.new` | `<Space>gn` | Group this tab (count = with the next ones) |
+| `group.join` | `<Space>gj` | Join the group next to this tab |
+| `group.leave` | `<Space>gl` | Take tab out of its group |
+| `group.close` | `<Space>gx` | Close the whole group |
+| `split.open` | `<Space>v` | Split view: open a tab or URL beside this one |
+| `split.link` | `<Space>s` | Split view: open a link beside this page |
+| `split.close` | `<Space>u` | Split view: separate the two tabs |
 | `palette.open` | `o` | Open URL, bookmark, history |
 | `palette.openNew` | `O` | Open … in new tab |
 | `palette.newTab` | `t` | New tab |
@@ -188,5 +222,6 @@ Use these names with `map` in the settings. Commands without a default key can s
 | `copy.markdown` | `ym` | Copy Markdown link |
 | `copy.title` | `yt` | Copy page title |
 | `mode.pass` | `i` | Pass keys to page (Esc exits) |
+| `site.toggle` | `<Space>i` | Turn browsevim off / on for this site |
 | `help` | `?` | Show all keys |
 | `settings.open` | — | Open browsevim settings |

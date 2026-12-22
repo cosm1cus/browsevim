@@ -1,6 +1,6 @@
 import { parseKeys } from './keys';
 
-export type Group = 'Scroll' | 'Page' | 'Tabs' | 'Hints' | 'Find' | 'Visual' | 'Motion' | 'Open' | 'Clipboard' | 'Modes';
+export type Group = 'Scroll' | 'Page' | 'Tabs' | 'Split' | 'Hints' | 'Find' | 'Visual' | 'Motion' | 'Open' | 'Clipboard' | 'Modes';
 
 export interface Command {
   id: string;

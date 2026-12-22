@@ -60,6 +60,11 @@
           </div>
 
           <div class="field">
+            <label for="insertEscape">Leave a text field with <span class="hint">typed quickly, like <code>:imap jk &lt;Esc&gt;</code>; Esc always works. Needs a Latin keyboard layout</span></label>
+            <div class="control"><select id="insertEscape"></select></div>
+          </div>
+
+          <div class="field">
             <label for="alphabet">Hint letters <span class="hint">first ones are used most</span></label>
             <div class="control">
               <input id="alphabet" class="mono" type="text" spellcheck="false" autocomplete="off" />
@@ -114,11 +119,13 @@
         <section id="sites" class="card">
           <h2>Sites</h2>
           <p class="muted">
-            One site per line. A site alone turns browsevim off there; add keys to hand just those keys to the site.
+            One site per line. A site alone turns browsevim off there; add keys to hand just those keys to the site,
+            or <code>only</code> and keys to keep just those working. <code>on</code> overrides a built-in rule.
+            <code>Space i</code> on a page turns its site off or on.
             Patterns: <code>example.com</code> (with subdomains), <code>example.com/docs</code>, <code>https://app.example.com/*</code>.
           </p>
           <textarea id="siteRules" class="mono code" spellcheck="false" rows="6"
-            placeholder="# off entirely&#10;notion.so&#10;# keep the site's own j / k&#10;linear.app j k"></textarea>
+            placeholder="# off entirely&#10;notion.so&#10;# keep the site's own j / k&#10;linear.app j k&#10;# only scrolling and hints work&#10;example.com only j k gg G f"></textarea>
           <ul id="siteProblems" class="problems"></ul>
 
           <div class="field compact">

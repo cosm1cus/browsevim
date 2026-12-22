@@ -41,7 +41,7 @@ function showWhichKey(pending: string[], node: KeyNode): void {
   root.append(panel);
 }
 
-const GROUP_ORDER: Group[] = ['Motion', 'Visual', 'Scroll', 'Page', 'Hints', 'Find', 'Tabs', 'Open', 'Clipboard', 'Modes'];
+const GROUP_ORDER: Group[] = ['Motion', 'Visual', 'Scroll', 'Page', 'Hints', 'Find', 'Tabs', 'Split', 'Open', 'Clipboard', 'Modes'];
 
 export class HelpOverlay implements Overlay {
   private nodes: HTMLElement[] = [];

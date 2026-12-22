@@ -11,7 +11,7 @@ Files:
 ## Before the first upload
 
 - **Privacy policy URL:** https://github.com/cosm1cus/browsevim/blob/master/PRIVACY.md (contact: the repository's issues).
-- **Version.** The packages use `package.json` → `version` (now `0.1.1`). Each new upload needs a higher number.
+- **Version.** The packages use `package.json` → `version` (now `0.2.0`). Each new upload needs a higher number.
 - **Firefox add-on ID.** `{1575f907-5cfe-4319-a439-39d966b10103}` in `wxt.config.ts` is permanent once uploaded: keep it.
 
 ---
@@ -34,7 +34,7 @@ A longer alternative, if you want to change the manifest:
 Browse the web from the keyboard with vim motions — fast, modern and out of your way.
 
 HINTS
-Press f and every link, button and field gets a short label. Type it to click. Or type part of the text instead: "f /sign in" finds the Sign in button. Works in shadow DOM and inside iframes. Space f opens several links in background tabs at once.
+Press f and every link, button and field gets a short label. Type it to click. Or type part of the text instead: "f /sign in" finds the Sign in button. Works in shadow DOM and inside iframes. Space f opens several links in background tabs at once. gh hovers to open menus.
 
 SEARCH
 / highlights matches as you type, n and N jump between them, across iframes too. Smart case. The page itself is never modified.
@@ -48,6 +48,9 @@ o, t and b search open tabs, bookmarks, history and commands in one place. Type 
 AND
 • j k d u gg G scroll the right thing — inner scroll areas included, smoothly
 • J K x X ^ for tabs, H L for back and forward, yy to copy the URL
+• Tab groups, move tabs between windows, close others, mute
+• Split view in Chrome 155+: Space v or Space s opens a tab or link side by side
+• Space i turns it off for a site; optional jk / kj to leave a text field
 • Marks: ma to remember a spot, `a to come back; capital letters work across tabs
 • Which-key: after g, y or Space a panel shows what can follow; ? shows every key
 • Works with any keyboard layout, Cyrillic included
@@ -57,7 +60,7 @@ AND
 PRIVATE BY DESIGN
 No account, no analytics, no network requests. Your history and bookmarks are searched locally and never leave your browser.
 
-Global shortcuts (also on pages where extensions can't run): Ctrl+Shift+Space opens the palette, Ctrl+Shift+, and Ctrl+Shift+. switch tabs.
+Global shortcuts (also on pages where extensions can't run): Ctrl+Shift+Space opens the palette, Ctrl+Shift+, and Ctrl+Shift+. switch tabs, Ctrl+Shift+U turns browsevim off or on for a site.
 ```
 
 **Category:**
@@ -77,13 +80,14 @@ Global shortcuts (also on pages where extensions can't run): Ctrl+Shift+Space op
 
 | Permission | Justification |
 |---|---|
-| `tabs` | Tab commands (next / previous / close / duplicate / pin, return to the last used tab) and listing open tabs in the palette so the user can switch to one by typing. |
+| `tabs` | Tab commands (next / previous / close / duplicate / pin / mute / move / group / split view, return to the last used tab) and listing open tabs in the palette so the user can switch to one by typing. |
 | `history` | The palette searches the user's history when they type, so they can reopen a page from the keyboard. Searched locally, never sent anywhere. |
 | `bookmarks` | The palette searches the user's bookmarks when they type. Searched locally, never sent anywhere. |
 | `sessions` | The "reopen closed tab" command (X). |
 | `storage` | Saves the user's settings (key mappings, site rules, search engine, theme), the marks they set, and the order of recently used tabs. |
 | `clipboardWrite` | The copy commands: copy the page URL, a link (yf) or selected text (visual mode y). |
-| Host permission (all sites, via content scripts) | The keys have to work on every page the user visits: the content script listens for key presses, labels clickable elements for hints, highlights search matches and moves the text selection. Page content is only read in response to the user's keys and is never transmitted. |
+| `scripting` | When the extension is installed or updated, starts its own packaged content script in tabs that are already open, so the user doesn't have to reload them. No other script is ever injected. |
+| Host permission (all sites) | The keys have to work on every page the user visits: the content script listens for key presses, labels clickable elements for hints, highlights search matches and moves the text selection. Page content is only read in response to the user's keys and is never transmitted. |
 
 **Remote code:** No, I am not using remote code. All code is in the package. Nothing is loaded or evaluated at runtime.
 
@@ -130,6 +134,22 @@ To try it: open any page and press f (hints), / (search), v (visual mode), o (pa
 **Privacy policy:** paste the text of PRIVACY.md, or give its URL.
 
 **License:** MIT (see LICENSE).
+
+---
+
+## Release notes
+
+**0.2.0**
+
+```
+• Turn browsevim off or on for a site with one key (Space i or Ctrl+Shift+U), or keep only the keys you list
+• Tab groups, moving tabs between windows, closing others, mute
+• Split view in Chrome 155+: open a tab or a link side by side
+• gh hovers over an element to open its menu
+• Optional jk / kj to leave a text field (settings)
+• Works right after the install in tabs that were already open (Chromium)
+• Fixed: tab commands and the palette on Firefox for Android
+```
 
 ---
 

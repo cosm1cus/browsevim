@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Chrome%20%2F%20Edge%20%2F%20Brave-116%2B-27272a?logo=googlechrome&logoColor=white" alt="Chromium 116+">
   <a href="https://addons.mozilla.org/firefox/addon/browsevim/"><img src="https://img.shields.io/amo/v/browsevim?label=Firefox%20Add-ons&logo=firefoxbrowser&logoColor=white&color=7c3aed" alt="Firefox Add-ons"></a>
   <img src="https://img.shields.io/badge/Firefox-140%2B-27272a?logo=firefoxbrowser&logoColor=white" alt="Firefox 140+">
-  <img src="https://img.shields.io/badge/content%20script-~90%20KB-27272a" alt="about 90 KB">
+  <img src="https://img.shields.io/badge/content%20script-~100%20KB-27272a" alt="about 100 KB">
   <a href="https://ko-fi.com/cosm1cus"><img src="https://img.shields.io/badge/Ko--fi-support-7c3aed?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
@@ -37,10 +37,11 @@
 - **Vim search.** <kbd>/</kbd> highlights as you type, <kbd>n</kbd> / <kbd>N</kbd> jump, and the page is never modified.
 - **Visual mode.** <kbd>v</kbd> selects text with `w e b`, `ip`, `n`, then <kbd>y</kbd> copies it.
 - **One palette.** Tabs, bookmarks, history, URLs and commands in one fuzzy list. It's also the new tab page.
+- **Tabs, groups, split view.** Move, group and close tabs from the keyboard; <kbd>Space</kbd><kbd>v</kbd> puts two side by side (Chrome 155+).
 - **Marks.** <kbd>m</kbd><kbd>a</kbd> / <kbd>`</kbd><kbd>a</kbd> on a page; capital letters jump across tabs.
 - **Which-key.** After <kbd>g</kbd>, <kbd>y</kbd> or <kbd>Space</kbd> a panel shows what comes next.
-- **Gets out of the way.** Gmail, GitHub and video players keep their keys; Docs and Figma are left alone; any keyboard layout works.
-- **Small and private.** About 90 KB, no framework, no tracking. Settings sync through your browser.
+- **Gets out of the way.** Gmail, GitHub and video players keep their keys; Docs and Figma are left alone; <kbd>Space</kbd><kbd>i</kbd> turns it off for any other site. Any keyboard layout works.
+- **Small and private.** About 100 KB, no framework, no tracking. Settings sync through your browser.
 
 More in [**Features**](docs/features.md).
 

@@ -8,7 +8,13 @@ export default defineConfig({
     name: 'browsevim',
     description: 'Modern, lightweight vim motions for the browser',
     homepage_url: 'https://github.com/cosm1cus/browsevim',
-    permissions: ['tabs', 'history', 'bookmarks', 'sessions', 'storage', 'clipboardWrite'],
+    permissions: [
+      'tabs', 'history', 'bookmarks', 'sessions', 'storage', 'clipboardWrite',
+      // To start in tabs that are already open when the extension is installed or updated.
+      // Firefox does that by itself.
+      ...(browser === 'firefox' ? [] : ['scripting']),
+    ],
+    ...(browser !== 'firefox' && { host_permissions: ['<all_urls>'] }),
     // Global shortcuts: they also work on chrome:// pages, the new tab page and the Web Store,
     // where no extension may run a content script. Chrome requires a modifier for these.
     // Ctrl+Shift rather than Alt: Alt is the usual modifier of tiling window managers
@@ -20,6 +26,7 @@ export default defineConfig({
       },
       'tab-prev': { suggested_key: { default: 'Ctrl+Shift+Comma' }, description: 'Previous tab (works on any page)' },
       'tab-next': { suggested_key: { default: 'Ctrl+Shift+Period' }, description: 'Next tab (works on any page)' },
+      'toggle-site': { suggested_key: { default: 'Ctrl+Shift+U' }, description: 'Turn browsevim off / on for this site' },
     },
     // Oldest versions with everything the UI relies on: the top layer (popover) in Chromium,
     // the CSS Custom Highlight API (search highlights) in Firefox.

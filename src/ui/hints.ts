@@ -10,7 +10,7 @@
 // the viewport (where your eyes are), not in DOM order.
 
 import {
-  composedContains, composedParent, deepElementFromPoint, isEditable, viewport, visibleRect, walkElements,
+  composedContains, composedParent, deepActiveElement, deepElementFromPoint, isEditable, viewport, visibleRect, walkElements,
 } from '../core/dom';
 import { toAltKey } from '../core/keys';
 import { makeLabels } from '../core/labels';
@@ -21,7 +21,7 @@ import { bringToFront, el, refreshTheme, uiRoot } from './host';
 import type { KeyResult, Overlay } from './overlay';
 import { flashRect, setStatus, statusParts, toast } from './status';
 
-export type HintAction = 'open' | 'newtab' | 'copy' | 'caret' | 'multi';
+export type HintAction = 'open' | 'newtab' | 'copy' | 'caret' | 'multi' | 'hover' | 'split';
 
 const ACTION_LABEL: Record<HintAction, string> = {
   open: 'OPEN',
@@ -29,6 +29,8 @@ const ACTION_LABEL: Record<HintAction, string> = {
   copy: 'COPY LINK',
   caret: 'VISUAL',
   multi: 'MULTI',
+  hover: 'HOVER',
+  split: 'SPLIT VIEW',
 };
 
 
@@ -39,6 +41,9 @@ const SELECTOR = [
   ...['button', 'link', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'checkbox', 'radio', 'switch',
     'option', 'treeitem', 'combobox', 'textbox', 'searchbox', 'slider', 'gridcell'].map((r) => `[role="${r}"]`),
 ].join(',');
+
+// Things that react to the mouse without being clickable.
+const HOVER_SELECTOR = '[aria-haspopup], [onmouseover], [onmouseenter], [onpointerenter]';
 
 const SKIP_TAGS = new Set(['script', 'style', 'head', 'meta', 'link', 'noscript', 'template', 'title', 'browsevim-ui', 'br', 'option']);
 // Elements that are often made clickable with JS listeners only; detected via cursor: pointer.
@@ -96,7 +101,8 @@ function isVisibleAt(e: Element, rect: DOMRect): boolean {
   return false;
 }
 
-function collect(): Target[] {
+function collect(action?: HintAction): Target[] {
+  const selector = action === 'hover' ? `${SELECTOR},${HOVER_SELECTOR}` : SELECTOR;
   const { w, h } = viewport();
   const pointer = new Map<Element, boolean>();
   const isPointer = (e: Element | null): boolean => {
@@ -114,7 +120,7 @@ function collect(): Target[] {
     const tag = e.localName;
     if (SKIP_TAGS.has(tag)) continue;
 
-    let candidate = e.matches(SELECTOR);
+    let candidate = e.matches(selector);
     if (candidate && (e as HTMLButtonElement).disabled) continue;
     if (candidate && e instanceof HTMLLabelElement) {
       // Only useful when the control itself is invisible (custom checkboxes etc.).
@@ -249,12 +255,80 @@ export function activateElement(e: Element, opts: { newTab?: boolean } = {}): vo
   e.dispatchEvent(new MouseEvent('click', init));
 }
 
+/** The element `gh` left the mouse "over". */
+let hovered: Element | null = null;
+
+const ancestors = (e: Element | null): Element[] => {
+  const out: Element[] = [];
+  for (let n: Node | null = e; n; n = composedParent(n)) if (n instanceof Element) out.push(n);
+  return out;
+};
+
+/**
+ * Sends the events a mouse moving from `from` to `to` would: out / leave on the old element,
+ * over / enter / move on the new one. Enter and leave don't bubble, so every ancestor that is
+ * entered or left gets its own.
+ */
+function moveMouse(from: Element | null, to: Element | null): void {
+  const at = to ?? from;
+  if (!at) return;
+  const r = at.getBoundingClientRect();
+  const init = {
+    composed: true, view: window,
+    // Leaving everything: the pointer goes to the page's corner.
+    clientX: to ? r.left + r.width / 2 : 0, clientY: to ? r.top + r.height / 2 : 0,
+  };
+  const fire = (e: Element, type: string, bubbles: boolean, relatedTarget: Element | null) => {
+    const o = { ...init, bubbles, cancelable: bubbles, relatedTarget };
+    e.dispatchEvent(new PointerEvent(`pointer${type}`, { ...o, pointerType: 'mouse', isPrimary: true }));
+    e.dispatchEvent(new MouseEvent(`mouse${type}`, o));
+  };
+  const was = ancestors(from);
+  const now = ancestors(to);
+  if (from) {
+    fire(from, 'out', true, to);
+    for (const e of was) if (!now.includes(e)) fire(e, 'leave', false, to);
+  }
+  if (to) {
+    fire(to, 'over', true, from);
+    for (const e of [...now].reverse()) if (!was.includes(e)) fire(e, 'enter', false, from);
+    fire(to, 'move', true, null);
+  }
+}
+
+/** The real mouse is back in charge. */
+function onRealMouse(e: MouseEvent): void {
+  if (!e.isTrusted) return;
+  hovered = null;
+  window.removeEventListener('mousemove', onRealMouse, true);
+}
+
+function hoverElement(e: Element): void {
+  window.addEventListener('mousemove', onRealMouse, true);
+  moveMouse(hovered?.isConnected ? hovered : null, e);
+  hovered = e;
+  // Menus that open in CSS usually open on focus too, which is all a script can do for them.
+  if (e instanceof HTMLElement && e.tabIndex >= 0 && !isEditable(e)) e.focus({ preventScroll: true });
+}
+
+/** Ends a `gh` hover. False when there was none. */
+export function unhover(): boolean {
+  const e = hovered;
+  hovered = null;
+  if (!e?.isConnected) return false;
+  moveMouse(e, null);
+  if (deepActiveElement() === e) (e as HTMLElement).blur();
+  return true;
+}
+
 /** What an action did, for the frame that shows the hints. */
 interface ActionResult {
   /** multi: a link was opened in the background. */
   opened?: boolean;
   /** copy: the text to put on the clipboard (copied by the frame that has focus). */
   copy?: string;
+  /** Something to tell the user. */
+  note?: string;
 }
 
 function performAction(action: HintAction, target: Element): ActionResult {
@@ -268,6 +342,15 @@ function performAction(action: HintAction, target: Element): ActionResult {
       else activateElement(target, { newTab: true });
       return {};
     }
+    case 'split': {
+      const href = linkOf(target);
+      if (!href) return { note: 'Not a link: nothing to open in split view' };
+      send<string | undefined>({ type: 'open', url: href, where: 'split' }).then((note) => note && toast(note, 2200));
+      return {};
+    }
+    case 'hover':
+      hoverElement(target);
+      return {};
     case 'copy':
       return { copy: linkOf(target) ?? textOf(target) };
     case 'multi': {
@@ -315,7 +398,7 @@ async function collectFromFrames(action: HintAction): Promise<(RemoteTarget & { 
 
 /** A parent frame asks what can be clicked here. */
 export async function collectForParent(action: HintAction): Promise<RemoteTarget[]> {
-  const local = collect();
+  const local = collect(action);
   frameTargets = local.map((t) => t.el!);
   const me = await ownFrameId();
   const out: RemoteTarget[] = local.map((t, i) => ({ frame: me, index: i, box: toBox(t.rect), text: t.text }));
@@ -334,7 +417,7 @@ export function activateForParent(index: number, action: HintAction): ActionResu
 
 /** Local targets plus those inside iframes, with priorities for this viewport. */
 async function collectAll(action: HintAction): Promise<Target[]> {
-  const targets = collect();
+  const targets = collect(action);
   const { w, h } = viewport();
   for (const t of await collectFromFrames(action)) {
     const rect = new DOMRect(t.box.x, t.box.y, t.box.w, t.box.h);
@@ -596,6 +679,7 @@ export class HintsOverlay implements Overlay {
     }
     flashRect(t.rect);
     void this.perform(t).then((res) => {
+      if (res.note) toast(res.note);
       const text = res.copy;
       if (text !== undefined) {
         copyText(text).then((ok) => toast(ok ? `Copied ${text.length > 60 ? text.slice(0, 57) + '…' : text}` : 'Copy failed'));
@@ -606,7 +690,7 @@ export class HintsOverlay implements Overlay {
   private async perform(t: Target): Promise<ActionResult> {
     if (t.el) return performAction(this.action, t.el);
     // Inside an iframe: give the frame focus (so a field can be focused there), then ask it.
-    if (this.action === 'open') t.frameEl?.focus({ preventScroll: true });
+    if (this.action === 'open' || this.action === 'hover') t.frameEl?.focus({ preventScroll: true });
     return (await toFrame<ActionResult>(t.frame!, { type: 'hints:activate', index: t.index!, action: this.action })) ?? {};
   }
 

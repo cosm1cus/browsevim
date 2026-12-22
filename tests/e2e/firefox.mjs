@@ -60,6 +60,29 @@ try {
   await type('`a'); await sleep(700);
   check('ma / `a come back to the same place', Math.abs((await page.evaluate(() => scrollY)) - markY) < 3);
 
+  // jk, hover, the site switch and tab groups
+  const set = (v) => evalBackground(`browser.storage.sync.set({ settings: ${JSON.stringify(v)} }).then(() => true)`);
+  await page.goto(url); await sleep(500);
+  await set({ insertEscape: 'jk' }); await sleep(300);
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'ce'; d.contentEditable = 'true'; d.textContent = 'x'; document.body.prepend(d); });
+  const left = [];
+  for (const [id, read] of [['name', () => page.inputValue('#name')], ['notes', () => page.inputValue('#notes')], ['ce', () => text('#ce')]]) {
+    await page.focus('#' + id); await k('End'); await type('abjk'); await sleep(150);
+    left.push(await read(), await page.evaluate(() => document.activeElement === document.body));
+  }
+  check('jk leaves an input, a textarea and a contenteditable', left.join() === 'ab,true,ab,true,xab,true', left.join());
+  await page.evaluate(() => { window.__over = []; for (const t of ['mouseenter', 'mouseleave', 'click']) document.getElementById('counter').addEventListener(t, () => window.__over.push(t)); });
+  await type('gh'); await sleep(300); await type('/increment'); await k('Enter'); await sleep(200); await k('Escape'); await sleep(100);
+  check('gh hovers and Esc ends it', (await page.evaluate(() => window.__over.join())) === 'mouseenter,mouseleave', await page.evaluate(() => window.__over.join()));
+  await k('Space'); await k('i'); await sleep(500);
+  await page.evaluate(() => scrollTo(0, 0)); await k('j'); await sleep(300);
+  check('<Space>i turns the site off', (await page.evaluate(() => scrollY)) === 0);
+  await set({}); await sleep(300);
+  await k('Space'); await k('g'); await k('n'); await sleep(500);
+  const grouped = await evalBackground('browser.tabs.query({ active: true, currentWindow: true }).then(([t]) => (t.groupId ?? -2) !== -1 && t.groupId !== undefined)');
+  check('<Space>gn groups the tab', grouped === true, String(grouped));
+  await k('Space'); await k('g'); await k('l'); await sleep(300);
+
   // iframes
   await page.goto(`${url}frames`); await sleep(1000);
   const fr = (part) => page.frames().find((f) => f.url().includes(part));

@@ -5,11 +5,12 @@ import { findNext } from '../ui/find';
 import { rememberSpot } from '../ui/marks';
 import { flashRect, toast } from '../ui/status';
 import { isEditable, visibleRect, walkElements } from './dom';
-import { COMMANDS, DEFAULT_MAPPINGS, PREFIX_LABELS } from './commandList';
+import { AVAILABLE_COMMANDS, DEFAULT_MAPPINGS, PREFIX_LABELS } from './commandList';
+import { parseKeys } from './keys';
 import { Keymap, type Command } from './keymap';
-import { send, type OpenWhere, type TabOp } from './messages';
+import { send, TAB_OPS, type OpenWhere, type TabOp } from './messages';
 import { pageHeight, scrollBy, scrollTo } from './scroll';
-import { applyMappings, parseMappings, type Settings } from './settings';
+import { effectiveMappings, type Settings } from './settings';
 
 export interface AppApi {
   hints(action: HintAction): void;
@@ -21,7 +22,11 @@ export interface AppApi {
   passMode(): void;
 }
 
-const tab = (op: TabOp) => (count: number) => send({ type: 'tab', op, count });
+/** Runs in the background, which answers with a message when there is something to say. */
+const tab = (op: TabOp) => async (count: number) => {
+  const note = await send<string | undefined>({ type: 'tab', op, count });
+  if (note) toast(note, 2200);
+};
 
 function focusFirstInput(count: number): void {
   const inputs: HTMLElement[] = [];
@@ -94,6 +99,7 @@ function runners(app: AppApi, settings: Settings): Record<string, Runner> {
     'hints.open': () => app.hints('open'),
     'hints.newtab': () => app.hints('newtab'),
     'hints.copy': () => app.hints('copy'),
+    'hints.hover': () => app.hints('hover'),
     'hints.multi': () => app.hints('multi'),
     'page.focusInput': (n) => focusFirstInput(n),
 
@@ -115,15 +121,10 @@ function runners(app: AppApi, settings: Settings): Record<string, Runner> {
     'page.next': () => followRel('next'),
     'page.prev': () => followRel('prev'),
 
-    'tab.next': tab('next'),
-    'tab.prev': tab('prev'),
-    'tab.first': tab('first'),
-    'tab.last': tab('last'),
-    'tab.mru': tab('previous-used'),
-    'tab.close': tab('close'),
-    'tab.restore': tab('restore'),
-    'tab.duplicate': tab('duplicate'),
-    'tab.pin': tab('pin'),
+    ...Object.fromEntries(Object.entries(TAB_OPS).map(([id, op]) => [id, tab(op)])),
+
+    'split.open': () => app.palette('all', 'split'),
+    'split.link': () => app.hints('split'),
 
     'palette.open': () => app.palette('all', 'current'),
     'palette.openNew': () => app.palette('all', 'newtab'),
@@ -138,6 +139,7 @@ function runners(app: AppApi, settings: Settings): Record<string, Runner> {
     'copy.title': () => copy(document.title, 'title'),
 
     'mode.pass': () => app.passMode(),
+    'site.toggle': () => send({ type: 'site:toggle' }),
     help: () => app.help(),
     'settings.open': () => send({ type: 'options' }),
   };
@@ -146,16 +148,23 @@ function runners(app: AppApi, settings: Settings): Record<string, Runner> {
 /** All commands, bound or not (for the command palette). */
 export function buildCommands(app: AppApi, settings: Settings): Command[] {
   const run = runners(app, settings);
-  return COMMANDS.map((c) => ({ ...c, run: run[c.id] ?? (() => toast(`Not implemented: ${c.id}`)) }));
+  return AVAILABLE_COMMANDS.map((c) => ({ ...c, run: run[c.id] ?? (() => toast(`Not implemented: ${c.id}`)) }));
 }
 
-export function buildKeymap(commands: Command[], settings: Settings): Keymap {
+/** Whether a mapping is one of a site rule's `only` keys, or continues one ("g" keeps "gg" and "gi"). */
+function allowed(keys: string, only: string[]): boolean {
+  const seq = parseKeys(keys);
+  return only.some((o) => parseKeys(o).every((k, i) => seq[i] === k));
+}
+
+/** `only`: leave out every mapping a site rule doesn't list. */
+export function buildKeymap(commands: Command[], settings: Settings, only?: string[]): Keymap {
   const byId = new Map(commands.map((c) => [c.id, c]));
   const k = new Keymap();
-  const list = applyMappings(DEFAULT_MAPPINGS, parseMappings(settings.mappings).ops);
+  const list = effectiveMappings(DEFAULT_MAPPINGS, settings.mappings);
   for (const [keys, id] of list) {
     const cmd = byId.get(id);
-    if (cmd) k.bind(keys, cmd);
+    if (cmd && (!only || allowed(keys, only))) k.bind(keys, cmd);
   }
   for (const [prefix, label] of PREFIX_LABELS) k.label(prefix, label);
   return k;

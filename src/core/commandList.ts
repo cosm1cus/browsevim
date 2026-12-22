@@ -24,6 +24,7 @@ export const COMMANDS: CommandInfo[] = [
   { id: 'hints.open', desc: 'Click / open an element', group: 'Hints' },
   { id: 'hints.newtab', desc: 'Open link in background tab', group: 'Hints' },
   { id: 'hints.copy', desc: 'Copy a link', group: 'Hints' },
+  { id: 'hints.hover', desc: 'Hover over an element (opens menus)', group: 'Hints' },
   { id: 'hints.multi', desc: 'Open several links in background tabs', group: 'Hints' },
   { id: 'page.focusInput', desc: 'Focus text field (count = nth)', group: 'Hints' },
 
@@ -54,6 +55,22 @@ export const COMMANDS: CommandInfo[] = [
   { id: 'tab.restore', desc: 'Reopen closed tab', group: 'Tabs' },
   { id: 'tab.duplicate', desc: 'Duplicate tab', group: 'Tabs' },
   { id: 'tab.pin', desc: 'Pin / unpin tab', group: 'Tabs' },
+  { id: 'tab.mute', desc: 'Mute / unmute tab', group: 'Tabs' },
+  { id: 'tab.moveLeft', desc: 'Move tab left', group: 'Tabs' },
+  { id: 'tab.moveRight', desc: 'Move tab right', group: 'Tabs' },
+  { id: 'tab.newWindow', desc: 'Move tab to a new window', group: 'Tabs' },
+  { id: 'tab.nextWindow', desc: 'Move tab to the next window', group: 'Tabs' },
+  { id: 'tab.closeOthers', desc: 'Close other tabs', group: 'Tabs' },
+  { id: 'tab.closeLeft', desc: 'Close tabs to the left', group: 'Tabs' },
+  { id: 'tab.closeRight', desc: 'Close tabs to the right', group: 'Tabs' },
+  { id: 'group.new', desc: 'Group this tab (count = with the next ones)', group: 'Tabs' },
+  { id: 'group.join', desc: 'Join the group next to this tab', group: 'Tabs' },
+  { id: 'group.leave', desc: 'Take tab out of its group', group: 'Tabs' },
+  { id: 'group.close', desc: 'Close the whole group', group: 'Tabs' },
+
+  { id: 'split.open', desc: 'Split view: open a tab or URL beside this one', group: 'Split' },
+  { id: 'split.link', desc: 'Split view: open a link beside this page', group: 'Split' },
+  { id: 'split.close', desc: 'Split view: separate the two tabs', group: 'Split' },
 
   { id: 'palette.open', desc: 'Open URL, bookmark, history', group: 'Open' },
   { id: 'palette.openNew', desc: 'Open … in new tab', group: 'Open' },
@@ -68,11 +85,16 @@ export const COMMANDS: CommandInfo[] = [
   { id: 'copy.title', desc: 'Copy page title', group: 'Clipboard' },
 
   { id: 'mode.pass', desc: 'Pass keys to page (Esc exits)', group: 'Modes' },
+  { id: 'site.toggle', desc: 'Turn browsevim off / on for this site', group: 'Modes' },
   { id: 'help', desc: 'Show all keys', group: 'Modes' },
   { id: 'settings.open', desc: 'Open browsevim settings', group: 'Modes' },
 ];
 
+/** Every known id: a mapping for a command this browser lacks is no mistake (settings sync). */
 export const COMMAND_IDS = new Set(COMMANDS.map((c) => c.id));
+
+/** Firefox shows split views but doesn't let extensions create them, so it goes without. */
+export const AVAILABLE_COMMANDS: CommandInfo[] = import.meta.env.FIREFOX ? COMMANDS.filter((c) => c.group !== 'Split') : COMMANDS;
 
 /** [keys, command id], in the order they appear in help. */
 export const DEFAULT_MAPPINGS: [string, string][] = [
@@ -88,6 +110,7 @@ export const DEFAULT_MAPPINGS: [string, string][] = [
   ['F', 'hints.newtab'],
   ['yf', 'hints.copy'],
   ['<Space>f', 'hints.multi'],
+  ['gh', 'hints.hover'],
   ['gi', 'page.focusInput'],
   ['/', 'find.start'],
   ['n', 'find.next'],
@@ -113,6 +136,21 @@ export const DEFAULT_MAPPINGS: [string, string][] = [
   ['X', 'tab.restore'],
   ['<Space>d', 'tab.duplicate'],
   ['<Space>p', 'tab.pin'],
+  ['<Space>m', 'tab.mute'],
+  ['<<', 'tab.moveLeft'],
+  ['>>', 'tab.moveRight'],
+  ['W', 'tab.newWindow'],
+  ['<Space>w', 'tab.nextWindow'],
+  ['<Space>xo', 'tab.closeOthers'],
+  ['<Space>xh', 'tab.closeLeft'],
+  ['<Space>xl', 'tab.closeRight'],
+  ['<Space>gn', 'group.new'],
+  ['<Space>gj', 'group.join'],
+  ['<Space>gl', 'group.leave'],
+  ['<Space>gx', 'group.close'],
+  ['<Space>v', 'split.open'],
+  ['<Space>s', 'split.link'],
+  ['<Space>u', 'split.close'],
   ['o', 'palette.open'],
   ['O', 'palette.openNew'],
   ['t', 'palette.newTab'],
@@ -124,6 +162,7 @@ export const DEFAULT_MAPPINGS: [string, string][] = [
   ['ym', 'copy.markdown'],
   ['yt', 'copy.title'],
   ['i', 'mode.pass'],
+  ['<Space>i', 'site.toggle'],
   ['?', 'help'],
 ];
 
@@ -131,6 +170,10 @@ export const PREFIX_LABELS: [string, string][] = [
   ['g', 'go to'],
   ['y', 'copy'],
   ['<Space>', 'leader'],
+  ['<Space>g', 'tab group'],
+  ['<Space>x', 'close tabs'],
+  ['<', 'move tab left'],
+  ['>', 'move tab right'],
   [']', 'next'],
   ['[', 'previous'],
 ];

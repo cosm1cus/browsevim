@@ -4,9 +4,10 @@ import { deepActiveElement } from '../core/dom';
 import { fuzzy } from '../core/fuzzy';
 import { displaySeq } from '../core/keys';
 import type { Binding } from '../core/keymap';
-import { send, type OpenWhere, type PaletteItemData } from '../core/messages';
+import { send, type OpenWhere, type PaletteItemData, type Request } from '../core/messages';
 import { bringToFront, el, highlighted, refreshTheme, uiRoot } from './host';
 import type { KeyResult, Overlay } from './overlay';
+import { toast } from './status';
 
 export type Scope = 'all' | 'tabs' | 'bookmarks' | 'history' | 'commands';
 const SCOPES: Scope[] = ['all', 'tabs', 'bookmarks', 'history', 'commands'];
@@ -96,7 +97,7 @@ export class PaletteOverlay implements Overlay {
       return s;
     };
     foot.append(
-      hint('↵', this.where === 'current' ? 'open' : 'open in new tab'),
+      hint('↵', this.where === 'current' ? 'open' : this.where === 'split' ? 'open in split view' : 'open in new tab'),
       hint('⇧↵', this.where === 'current' ? 'new tab' : 'here'),
       hint('Tab', 'scope'),
       ...(this.commands.length ? [hint('>', 'commands')] : []),
@@ -272,10 +273,15 @@ export class PaletteOverlay implements Overlay {
   private choose(alt: boolean): void {
     const it = this.items[this.sel];
     if (!it) return;
+    const go = (msg: Request) => void send<string | undefined>(msg).then((note) => note && toast(note, 2200));
     const where: OpenWhere = alt ? (this.where === 'current' ? 'newtab' : 'current') : this.where;
     if (this.variant !== 'newtab') this.close();
     switch (it.kind) {
       case 'tab':
+        if (where === 'split') {
+          go({ type: 'split:tab', tabId: it.data!.tabId! });
+          break;
+        }
         // From the new tab page, switching away leaves an empty tab behind: close it.
         send({ type: 'activate', tabId: it.data!.tabId!, windowId: it.data!.windowId, closeSender: this.variant === 'newtab' });
         break;
@@ -283,10 +289,10 @@ export class PaletteOverlay implements Overlay {
         void it.binding!.cmd.run(1);
         break;
       case 'search':
-        send({ type: 'open', url: searchEngine.replace('%s', encodeURIComponent(this.textQuery())), where });
+        go({ type: 'open', url: searchEngine.replace('%s', encodeURIComponent(this.textQuery())), where });
         break;
       default:
-        send({ type: 'open', url: it.url, where });
+        go({ type: 'open', url: it.url, where });
     }
   }
 

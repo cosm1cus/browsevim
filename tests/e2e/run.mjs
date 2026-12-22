@@ -1,53 +1,14 @@
-// End-to-end tests: loads the built extension into Playwright's Chromium and drives
+// End-to-end tests of the basics (features.mjs has the rest): loads the built extension into Playwright's Chromium and drives
 // tests/e2e/playground.html. Usage: npm run test:e2e   (builds first)
 //   node tests/e2e/run.mjs [extension dir] [--headed]
 // Screenshots go to tests/e2e/shots/ for a visual check.
-import { chromium } from 'playwright-core';
-import { startServer } from './server.mjs';
-import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { launchChromium } from './chromium-launch.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const ext = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(here, '../../.output/chrome-mv3'));
-const headed = process.argv.includes('--headed');
-const shots = path.join(here, 'shots');
-fs.mkdirSync(shots, { recursive: true });
-if (!fs.existsSync(path.join(ext, 'manifest.json'))) {
-  console.error(`No built extension at ${ext}. Run "npm run build" first.`);
-  process.exit(2);
-}
-
-const { server, url } = startServer();
-
-const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'bv-')), {
-  channel: 'chromium',
-  headless: !headed,
-  viewport: { width: 1200, height: 800 },
-  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
-});
-
-// The extension's id, from its service worker. Later checks talk to the extension through one of
-// its own pages instead: a test stops the worker on purpose, and Playwright keeps the stale handle.
-const extId = new URL((ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'))).url()).host;
-
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
-};
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { ctx, url, page, ext, extId, shots, results, check, sleep, finish } = await launchChromium();
 
 try {
-  const page = ctx.pages()[0] ?? (await ctx.newPage());
-  page.on('pageerror', (e) => results.push('PAGEERROR ' + e.message));
-  // An extension page in a background tab: chrome.tabs / chrome.storage for the checks.
-  const extPage = await ctx.newPage();
-  await extPage.goto(`chrome-extension://${extId}/popup.html?probe`);
-  const ext = (fn, arg) => extPage.evaluate(fn, arg);
   const setSettingsEarly = (v) => ext((v) => chrome.storage.sync.set({ settings: v }), v);
-  // First in the tab strip, so it never sits between the tabs that J / K cycle through.
-  await ext(async () => { const t = await chrome.tabs.getCurrent(); await chrome.tabs.move(t.id, { index: 0 }); });
   const activeTabUrl = () => ext(() => chrome.tabs.query({ active: true }).then((ts) => ts.find((t) => !t.url.includes('?probe'))?.url));
   await page.bringToFront();
   await page.goto(url);
@@ -484,10 +445,5 @@ try {
 } catch (e) {
   results.push('ERROR ' + (e.stack || e));
 } finally {
-  console.log(results.join('\n'));
-  const failed = results.filter((r) => !r.startsWith('PASS')).length;
-  console.log(`\n${results.length - failed} passed, ${failed} failed`);
-  await ctx.close();
-  server.close();
-  process.exitCode = failed ? 1 : 0;
+  await finish();
 }
